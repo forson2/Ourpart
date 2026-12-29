@@ -8,6 +8,8 @@ import { brandHtml } from "./brand";
 const OURS = new Set([ACCESS_COOKIE, REFRESH_COOKIE, KEEP_COOKIE, FLASH_COOKIE]);
 /** Headers from the old code's answers that the browser should get. */
 const KEEP_HEADERS = ["content-type", "cache-control", "location", "content-disposition", "etag", "last-modified", "expires", "vary",
+  // a part of a sound or video file (Range), and what the file may do when shown in place
+  "content-range", "accept-ranges", "content-security-policy", "x-content-type-options",
   // which old template the old route chose (pages are drawn by legacy/pages/render.ts)
   "x-eschool-template"];
 
@@ -21,7 +23,7 @@ export async function forwardToOldApp(request: Request, path = new URL(request.u
   const url = new URL(request.url);
   const h = new Headers(await forwardedHeaders());
   // stripe-signature: Stripe's events are checked against it (POST /api/stripe/webhook), so it must reach the old code
-  for (const name of ["content-type", "accept", "accept-language", "referer", "origin", "x-requested-with", "stripe-signature"]) {
+  for (const name of ["content-type", "accept", "accept-language", "referer", "origin", "x-requested-with", "x-eschool-context", "stripe-signature", "range"]) {
     const v = request.headers.get(name);
     if (v) h.set(name, v);
   }

@@ -48,7 +48,21 @@
           "imageWidth": 200
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Eschool uses your photos so you can send a picture or video in a chat.",
+          "cameraPermission": "Eschool uses the camera so you can take a photo to send in a chat.",
+          "microphonePermission": "Eschool uses the microphone to record videos you send in a chat."
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Eschool uses the microphone to record voice notes and for calls."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

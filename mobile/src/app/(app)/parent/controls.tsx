@@ -14,6 +14,7 @@ import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 type Person = { id: number; name: string; role: string };
 type Controls = {
@@ -238,7 +239,7 @@ export default function ManageLearner() {
         <Text style={styles.lead}>
           See who your child talks to, decide who they can contact, switch features on or off, pause Eschool when you need to, and follow everything they do. Eschool enforces every rule, and your child is told when rules change.
         </Text>
-        {kids === null && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : null}
+        {kids === null && !error ? <SkeletonScreen /> : null}
         {kids && !kids.length ? (
           <Surface style={styles.empty}>
             <IconBadge name="userPlus" size={48} />
@@ -253,7 +254,7 @@ export default function ManageLearner() {
           </View>
         ) : null}
         {error ? <Text style={[type.small, { color: palette.danger, marginTop: 12 }]}>{error}</Text> : null}
-        {kids?.length && !d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : null}
+        {kids?.length && !d && !error ? <SkeletonScreen /> : null}
 
         {d ? (
           <>
@@ -466,7 +467,7 @@ export default function ManageLearner() {
                   ))}
                 </ScrollView>
                 {activity === null ? (
-                  <ActivityIndicator color={palette.blue} style={{ margin: 12 }} />
+                  <SkeletonRows rows={3} />
                 ) : (() => {
                   const list = activity.filter((a) => actF === 'all' || a.category === actF);
                   if (!list.length) return <Empty icon="clock" title="Nothing here yet" text={`Activity shows up as ${first} uses Eschool.`} />;
@@ -730,7 +731,7 @@ function ChatSheet({ childId, first, p, now, onClose }: { childId: number; first
         ) : err ? (
           <Text style={[type.small, { color: palette.danger }]}>{err}</Text>
         ) : !msgs ? (
-          <ActivityIndicator color={palette.blue} />
+          <SkeletonRows rows={3} />
         ) : msgs.length ? (
           msgs.map((m, i) => (
             <View key={i} style={[styles.msg, m.from_child ? styles.msgChild : styles.msgThem]}>

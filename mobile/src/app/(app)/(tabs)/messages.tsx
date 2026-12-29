@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { AdminInbox } from '@/components/admin/AdminInbox';
@@ -15,6 +15,7 @@ import { conversations, searchPeople, shortTime, type Conversation, type Person 
 import { useSession } from '@/lib/session';
 import { useFabRoom } from '@/components/shell/Notes';
 import { bgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Quick = { id: number; name: string; group: 'child' | 'teacher' | string; note: string; avatar_url: string | null };
 
@@ -167,7 +168,7 @@ function Messages() {
           <PillButton label="Try again" tone="soft" onPress={load} />
         </View>
       ) : !list ? (
-        <ActivityIndicator color={palette.blue} style={{ marginTop: 48 }} />
+        <SkeletonScreen />
       ) : (
         <FlatList
           data={data}

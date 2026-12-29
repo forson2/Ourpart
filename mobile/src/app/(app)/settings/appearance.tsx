@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Tap } from '@/components/motion';
 import { Group, SaveBar, SettingsPage } from '@/components/settings/kit';
 import { darkPalette, font, lightPalette, palette, statusBar, type } from '@/constants/theme';
+import { useSession } from '@/lib/session';
 import { applyAppearance, fgc, screenMode, TEXT_SIZES, textSize, type ScreenMode, type TextSize } from '@/lib/appearance';
 
 const MODES: { key: ScreenMode; label: string; icon: IconName }[] = [
@@ -20,6 +21,7 @@ const MODES: { key: ScreenMode; label: string; icon: IconName }[] = [
  * "Save changes" restarts Eschool for a moment so every screen uses them.
  */
 export default function AppearanceSettings() {
+  const { user } = useSession();
   const [mode, setMode] = useState<ScreenMode>(screenMode);
   const [size, setSize] = useState<TextSize>(textSize);
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function AppearanceSettings() {
           />
         }
       >
-        <Preview mode={mode} scale={scale} />
+        <Preview mode={mode} scale={scale} name={user?.firstname || 'Eschool'} />
 
         <Group title="Text size">
           <View style={styles.sizes} accessibilityRole="radiogroup">
@@ -113,14 +115,14 @@ export default function AppearanceSettings() {
 }
 
 /** A small piece of the Dashboard, in the chosen colours and text size. */
-function Preview({ mode, scale }: { mode: ScreenMode; scale: number }) {
+function Preview({ mode, scale, name }: { mode: ScreenMode; scale: number; name: string }) {
   const p = mode === 'dark' ? darkPalette : mode === 'light' ? lightPalette : palette;
   // inline sizes here aren't touched by the app-wide sizing, so they show the choice exactly
   const fs = (n: number) => n * scale;
   return (
     <View style={[styles.preview, { backgroundColor: p.paper, borderColor: p.lineStrong }]} accessibilityLabel="Preview" testID="appearance-preview">
       <Text style={{ fontFamily: font.textMedium, fontSize: fs(13), color: p.inkMuted }} allowFontScaling={false}>Good morning</Text>
-      <Text style={{ fontFamily: font.display, fontSize: fs(26), lineHeight: fs(32), color: p.ink }} allowFontScaling={false}>Amina</Text>
+      <Text style={{ fontFamily: font.display, fontSize: fs(26), lineHeight: fs(32), color: p.ink }} allowFontScaling={false}>{name}</Text>
       <View style={[styles.previewCard, { backgroundColor: p.surface, borderColor: p.line }]}>
         <View style={[styles.previewIcon, { backgroundColor: p.blueSoft }]}>
           <Icon name="calculator" size={18} color={p.blue} />

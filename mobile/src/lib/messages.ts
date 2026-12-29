@@ -47,18 +47,35 @@ export const REPORT_REASONS = [
   'Something else',
 ];
 
-/** Sends a document (the paperclip on the website): PDF, Word, Excel, PowerPoint, pictures or text, up to 10 MB. */
-export async function sendFile(token: string | null, to: number, file: { uri: string; name: string; mimeType?: string; file?: Blob }) {
+/**
+ * Sends a file as a message: pictures, documents, voice notes and other sound, and short videos (videos up to 25 MB,
+ * everything else up to 10 MB). onProgress gets 0..1 as it uploads.
+ */
+export function sendFile(token: string | null, to: number, file: { uri: string; name: string; mimeType?: string; file?: Blob }, onProgress?: (p: number) => void): Promise<ChatMessage> {
   const form = new FormData();
   form.append('receiver_id', String(to));
   if (Platform.OS === 'web' && file.file) form.append('file', file.file, file.name);
   else form.append('file', { uri: file.uri, name: file.name, type: file.mimeType || 'application/octet-stream' } as unknown as Blob);
-  const r = await fetch(`${API_URL}/messages/send-file`, {
-    method: 'POST', body: form, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Requested-With': 'XMLHttpRequest' },
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_URL}/messages/send-file`);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onload = () => {
+      let d: { success?: boolean; message?: ChatMessage | string } = {};
+      try { d = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300 && d.success) resolve(d.message as ChatMessage);
+      else reject(new Error(typeof d.message === 'string' ? d.message : 'The file could not be sent.'));
+    };
+    xhr.onerror = () => reject(new Error('The file could not be sent. Check your connection.'));
+    xhr.send(form);
   });
-  const d = (await r.json().catch(() => ({}))) as { success?: boolean; message?: ChatMessage | string };
-  if (!r.ok || !d.success) throw new Error(typeof d.message === 'string' ? d.message : 'The file could not be sent.');
-  return d.message as ChatMessage;
+}
+
+/** Where to load a chat file for showing it in place (a picture, a voice note): the address and the sign-in header. */
+export function fileSource(token: string | null, f: MessageFile) {
+  return { uri: `${API_URL}${f.url}${f.url.includes('?') ? '&' : '?'}inline=1`, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'X-Requested-With': 'XMLHttpRequest' } };
 }
 
 /** Downloads a file from a chat and opens it (the phone's share sheet, or a new tab on the web). */

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { tap } from '@/components/auth/Buttons';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/strategies';
 import { Tap } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 const COURSE_ICON: Record<string, { icon: IconName; bg: string; fg: string }> = {
   math: { icon: 'sqrt', bg: palette.sky, fg: fgc('#2F6FC2') },
@@ -34,7 +35,7 @@ export function ForMe({ hub, error }: { hub: Hub; error: string | null }) {
         <Text style={type.small}>{error}</Text>
       </View>
     ) : (
-      <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} />
+      <SkeletonScreen />
     );
   return (
     <View style={{ gap: 14 }}>

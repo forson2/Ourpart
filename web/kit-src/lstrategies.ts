@@ -3,6 +3,7 @@
 // and the old page: the 10 strategy guides, the For me plan (/api/strategies/me), spaced reviews, the focus timer,
 // "Surprise me", the "Which strategies suit you?" quiz and community tips (/api/opinions).
 //   /strategies ?tab=me|all|tools|tips   ?s=<id>   ?quiz=1   ?review=<course>:<module>   ?timer=1
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { getCourse, type Course, type Question } from "@/lib/courses";
 import STRATEGIES_JSON from "@/data/strategies.json";
 
@@ -92,7 +93,7 @@ async function loadTips(more = false) {
 }
 function tips() {
   const f = TP.feed;
-  if (!f) return `<p class="mu">Loading tips…</p>`;
+  if (!f) return skLines(4);
   const me = Number(H.s.user_id);
   return `<div class="gm"><div class="st1"><div class="hb" style="flex-wrap: wrap; gap: 8px"><div class="chs">${[["", "All"], ["reading", "Reading"], ["memorization", "Remembering"], ["mastery", "Understanding"], ["general", "General"]].map(([k, l]) => `<button type="button" class="ch" aria-pressed="${TP.tag === k}" data-a="tag" data-v="${k}">${l}${f.counts?.[k || "all"] ? ` (${f.counts[k || "all"]})` : ""}</button>`).join("")}</div><div class="seg" role="group" aria-label="Sort">${[["new", "Newest"], ["top", "Most liked"]].map(([k, l]) => `<button type="button" aria-pressed="${TP.sort === k}" data-a="sort" data-v="${k}">${l}</button>`).join("")}</div></div>
 ${f.opinions.length ? `<ul class="rl card" style="margin-top: 12px">${f.opinions.map((t) => `<li style="align-items: flex-start"><span class="gr"><span class="mu bl" style="font-size: 12.5px">${esc(t.anonymous ? "A learner" : t.author)}${t.date ? `, ${new Date(t.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : ""}${t.tag ? ` · ${esc(CAT[t.tag] || t.tag)}` : ""}</span><span style="display: block; margin-top: 3px">${esc(t.text)}</span></span><span style="display: flex; gap: 6px; flex: none"><button type="button" class="pill${t.liked_by_current_user ? " on" : ""}" data-a="likeTip" data-v="${t.id}" aria-pressed="${t.liked_by_current_user}" aria-label="Like this tip, ${t.likes} likes">${IC("heart", 14)}${t.likes || ""}</button>${t.user_id === me ? `<button type="button" class="pill rd" data-a="delTip" data-v="${t.id}">${TP.tap === `d${t.id}` ? "Tap again to delete" : "Delete"}</button>` : `<button type="button" class="pill" data-a="reportTip" data-v="${t.id}"${t.reported_by_me ? " disabled" : ""}>${t.reported_by_me ? "Reported" : TP.tap === `r${t.id}` ? "Tap again to report" : "Report"}</button>`}</span></li>`).join("")}</ul>${f.has_more ? `<div style="text-align: center; margin-top: 12px"><button type="button" class="bt q" data-a="moreTips">Show more</button></div>` : ""}` : none2("chat", "No tips here yet", "Be the first to share what helps you study.")}</div>

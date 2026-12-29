@@ -1,4 +1,9 @@
+import { kitPage } from "@/legacy/shell/kitPage";
 import { forwardToOldApp } from "@/lib/legacy";
 
-/** /admin-reviews: the old admin page (Reviews & community), rendered by the API from templates/Admin (with Jinja, as the old app did), unchanged. */
-export const GET = (request: Request) => forwardToOldApp(request, "/admin-reviews");
+/** /admin-reviews: the admin design's "Reviews and community (website)" screen (drawn in the browser, see legacy/shell/kitPage.ts). The original page is still at ?old=1. */
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  if (q.has("old")) return forwardToOldApp(request, "/admin-reviews");
+  return kitPage("admin-reviews", "/admin-reviews", "Reviews and community", "admin");
+}

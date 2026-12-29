@@ -4,6 +4,7 @@
 // (Web-Review-reply). Same data as the app: /api/users/<id>/teacher-overview, /teacher-badges, /ratings and
 // /api/tutor-profile. The fee and availability are shown to parents only.
 //   /teacher-profile[?tab=reviews|badges|rankings]  ?visitor=1  ?edit=1  ?reply=<review>
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { listOf, money, plural, type Profile } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -45,7 +46,7 @@ export async function renderTeacherProfileWeb(root: HTMLElement, s: Shell) {
   P.s = s;
   const q = new URLSearchParams(location.search);
   const main = teacherFrame(root, s, q.get("visitor") ? "visitor" : "profile", "/teacher-profile", "Profile");
-  main.innerHTML = `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading your profile…</p>`;
+  main.innerHTML = skeleton("profile");
   try { await load(Number(s.user_id)); } catch (e) { failPage(main, "Profile", e); return; }
   const t0 = takeLater(); if (t0) toast(t0);
   if (q.get("edit")) return editPage(main);

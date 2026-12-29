@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { IconBadge, PillButton, Surface } from '@/components/home/parts';
 import { Icon } from '@/components/Icon';
@@ -11,6 +11,7 @@ import { font, palette, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Child = { id: number; name: string; grade?: string; relationship?: string; linked_since?: string; avatar_url?: string | null; permissions: Record<string, boolean> };
 const SHARE: Record<string, string> = {
@@ -43,7 +44,7 @@ export default function Family() {
         <View style={{ flexDirection: 'row', marginTop: 10 }}>
           <PillButton label="Link a child" onPress={() => router.push(link as never)} />
         </View>
-        {!kids && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 24 }} /> : null}
+        {!kids && !error ? <SkeletonScreen /> : null}
         {error ? <Text style={[type.small, { color: palette.danger, marginTop: 12 }]}>{error}</Text> : null}
         {kids && !kids.length ? (
           <Surface style={styles.empty}>

@@ -1,7 +1,7 @@
 """The learner Dashboard on the website (http://localhost:3000, API on 8000), drawn from the learner design's
 "Dashboard (website)" screen: a new learner sees the design's menu and cards with no page error, finds a course from
 the search box, sees a goal their linked parent set under Goals > Parents, writes, pins and deletes a note, moves the
-calendar and opens a day, and sends a friend request from the Friends card.
+calendar and opens a day, and checks the layout (blue strip, 3 + 3 cards, recent activity across).
 
     python e2e/test_web_learner_dashboard.py
 """
@@ -45,7 +45,7 @@ def main():
         errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(WEB + "/dashboard", wait_until="networkidle")
-        expect(pg.locator("#ldLoad")).to_have_count(0, timeout=20000)
+        expect(pg.locator("main .skw")).to_have_count(0, timeout=20000)
 
         # the design's menu, groups and cards
         side = pg.get_by_role("complementary", name="Main menu")
@@ -53,7 +53,7 @@ def main():
                      "Career growth", "Friends", "Teachers", "Leaderboard", "Achievements", "Settings", "Help"):
             expect(side.get_by_role("link", name=name, exact=True)).to_be_visible()
         expect(side.get_by_role("link", name="Dashboard", exact=True)).to_have_attribute("aria-current", "page")
-        for h in ("Quick actions", "My courses", "Academic strength", "Goals", "Points this week", "Recent activity", "Friends"):
+        for h in ("Quick actions", "My courses", "Academic strength", "Goals", "Points this week", "Recent activity"):
             expect(pg.get_by_role("heading", name=h, exact=True)).to_be_visible()
         expect(pg.get_by_role("heading", name="Pick a course to start")).to_be_visible()
         expect(pg.get_by_role("heading", name="Getting started")).to_be_visible()
@@ -109,14 +109,14 @@ def main():
         cal.get_by_role("button", name="Back to calendar").click()
         print("calendar: ok")
 
-        # friends: find a learner and send a request
-        fr = pg.locator("#ldFriends")
-        fr.get_by_role("searchbox", name="Search learners by name").fill(f"Zawadi{st}")
-        fr.get_by_role("button", name=f"Add Zawadi{st} Otieno").click()
-        expect(fr).to_contain_text("Requested")
-        reqs = friend.get(WEB + "/api/people/follow-stats", headers=H).json()
-        assert reqs["friend_requests"] == 1, reqs
-        print("friend request: ok")
+        # the layout: blue strip, four numbers, two rows of three cards, recent activity across the page
+        assert pg.locator(".pick").evaluate("e => getComputedStyle(e).backgroundColor") == "rgb(67, 97, 238)"
+        assert pg.locator(".ldg > .card").count() == 6
+        boxes = [pg.locator(f"#{i}").bounding_box() for i in ("ldQuick", "ldCourses", "ldStrength", "ldGoals", "ldCal", "ldPoints")]
+        assert abs(boxes[0]["y"] - boxes[2]["y"]) < 2 and abs(boxes[3]["y"] - boxes[5]["y"]) < 2 and boxes[3]["y"] > boxes[0]["y"] + 100, boxes
+        act = pg.locator("#ldAct").bounding_box()
+        assert act["width"] > boxes[0]["width"] * 2.5, act
+        print("layout: ok")
 
         # account menu and phone width
         pg.get_by_role("button", name="Amani's account").click()

@@ -2,6 +2,8 @@
 // Progress (Web-Progress*.dc.html), Goals (Web-Goals*.dc.html, Web-Goal-form.dc.html), Leaderboard
 // (Web-Leaderboard*.dc.html), Eschool Points (Web-Points*.dc.html) and Achievements (Web-Achievements.dc.html).
 // Everything comes from the same data as the app.
+import { celebrate } from "./motion";
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { getCourses, stateFrom, type CourseSummary } from "@/lib/courses";
 import { nairobiDateKey } from "@/lib/learner";
 import { EP_GOAL_PRESETS, PASS_MARK, formatTime, grades as gradesOf, overview, readStudy, shortCourseName, studyWeek, type EpSummary } from "@/lib/progress";
@@ -49,7 +51,7 @@ export async function renderProgressWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, "progress", "/progres", "Progress");
   if (new URLSearchParams(location.search).get("weekly")) return renderWeeklyGoal(main);
   if (new URLSearchParams(location.search).get("report")) return renderReportCard(main, s);
-  main.innerHTML = head("Progress", "Your courses, grades, points and study time in one place.") + `<p class="mu" aria-live="polite">Loading your progress…</p>`;
+  main.innerHTML = skeleton("split");
   try {
     const [d, ep, board] = await Promise.all([
       learnerData(s),
@@ -154,7 +156,7 @@ type GoalsRes = { goals: PGoal[]; from_parents?: PGoal[]; types: GType[]; course
 
 export async function renderGoalsWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, "goals", "/goals", "Goals");
-  main.innerHTML = head("Goals", "Set by you or your parents. They fill up by themselves as you study.") + `<p class="mu" aria-live="polite">Loading your goals…</p>`;
+  main.innerHTML = skeleton("cards");
   let G: GoalsRes;
   try { G = await api.old<GoalsRes>("/api/learner/goals"); } catch (e) { fail(main, e); return; }
   const st = { tab: "running", who: "all", form: new URLSearchParams(location.search).has("new"), type: "quizzes", target: "", due: "", course: "", priority: "medium", days: [] as number[], time: "16:00", reminder: false, busy: false, sure: 0 };
@@ -300,7 +302,7 @@ export async function renderLeaderboardWeb(root: HTMLElement, s: Shell) {
 <section class="card " aria-labelledby="hte"><div class="hb"><h2 id="hte">How to earn EP</h2><a class="tx" href="/points">My points</a></div><ul class="rl">${rules.filter(([k]) => b.ep_rules[k]).map(([k, l]) => `<li style="min-height: 0; padding: 9px 0"><span class="gr">${l}</span><b>+${b.ep_rules[k]}</b></li>`).join("")}</ul></section>
 <p class="mu" style="margin: 0 2px">You can hide from this board in <a class="tx" href="/settings#privacy">Settings, Privacy</a>.</p></aside></div>`;
   };
-  main.innerHTML = head("Leaderboard", "Loading…") + `<p class="mu" aria-live="polite">Loading the leaderboard…</p>`;
+  main.innerHTML = skeleton("list");
   try { await load(); draw(); } catch (e) { fail(main, e); return; }
   onClick(main, async (a, v) => {
     if (a === "scope") { L.scope = v; L.more = 0; try { await load(); draw(); } catch (e) { toast(e instanceof Error ? e.message : "Couldn't load it."); } }
@@ -315,7 +317,7 @@ type Pts = { balance: number; total_earned: number; month_ep: number; spent: num
 
 export async function renderPointsWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, "", "/points", "Eschool Points");
-  main.innerHTML = head("Eschool Points", "Earn EP by studying. Swap them for plan days and profile extras.") + `<p class="mu" aria-live="polite">Loading your points…</p>`;
+  main.innerHTML = skeleton("split");
   let P: Pts, lb: { me?: { ep_to_next_level?: number } | null } | null;
   try { [P, lb] = await Promise.all([api.old<Pts>("/api/points"), api.old<{ me?: { ep_to_next_level?: number } | null }>("/api/leaderboard?scope=all&limit=1&offset=0&q=").catch(() => null)]); }
   catch (e) { fail(main, e); return; }
@@ -354,7 +356,7 @@ ${wear.length ? `<section class="card " aria-labelledby="wn"><div class="hb"><h2
       try {
         const id = (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
         P = await api.old<Pts>("/api/points/redeem", { method: "POST", body: { reward: v, request_id: id } });
-        toast("Swapped. Enjoy it!");
+        celebrate(); toast("Swapped. Enjoy it!");
       } catch (e) { toast(e instanceof Error ? e.message : "Couldn't swap. Try again."); }
       st.sure = ""; st.busy = ""; draw();
     }
@@ -382,7 +384,7 @@ function badgeArt(a: Ach, size = 74) {
 
 export async function renderAchievementsWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, "achievements", "/achievements", "Achievements");
-  main.innerHTML = head("Achievements", "Loading…") + `<p class="mu" aria-live="polite">Loading your badges…</p>`;
+  main.innerHTML = skeleton("cards");
   let A: AchRes;
   try { A = await api.old<AchRes>("/api/achievements"); } catch (e) { fail(main, e); return; }
   const st = { show: "all", open: "" };

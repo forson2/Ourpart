@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Line, Path, Polyline } from 'react-native-svg';
 
@@ -14,6 +14,7 @@ import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Range = '7' | '30' | '90' | '365' | 'all';
 type Metric = 'earnings' | 'lessons' | 'hours' | 'requests' | 'lessons_paid' | 'live_viewers';
@@ -146,7 +147,7 @@ export default function TeacherProgress({ tab: asTab }: { tab?: boolean } = {}) 
           </Pressable>
         </ScrollView>
 
-        {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!d && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>

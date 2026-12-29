@@ -9,6 +9,8 @@ import type { ChatMessage, ChatUser, Conversation, Person } from "@/lib/messages
 import { api, type Shell } from "./api";
 import { learnerFrame, setCount, toast } from "./lframe";
 import { teacherFrame } from "./tframe";
+import { adminFrame } from "./aframe";
+import { parentFrame } from "./pframe";
 import { IC, avatar, back, card, errMsg, failPage, head, onAct, plural } from "./licons";
 import { renderReportPerson } from "./lextra";
 import { esc } from "./ui";
@@ -39,7 +41,7 @@ const roleWord = (r?: string) => ({ teacher: "Teacher", parent: "Parent", admin:
 
 type Conv = Conversation & { role?: string; blocked?: boolean; muted?: boolean; online?: boolean };
 /** The teacher website shows the same chats at /teacher-messages, in the teacher frame, with quick replies. */
-export const MR = { teacher: false, base: "/messages" };
+export const MR = { teacher: false, base: "/messages", parent: false };
 const QR_KEY = "esQuickReplies";
 export const QR_DEFAULT = ["Thank you, I’ve received it. I’ll get back to you today.", "Great work! Keep it up.", "Could you send me a photo of your working so I can see where it went wrong?"];
 const quick = (): string[] => { try { const v = JSON.parse(localStorage.getItem(QR_KEY) || "null"); return Array.isArray(v) ? v : QR_DEFAULT; } catch { return QR_DEFAULT; } };
@@ -47,7 +49,18 @@ const quick = (): string[] => { try { const v = JSON.parse(localStorage.getItem(
 const M = {
   me: 0, convs: [] as Conv[], q: "", found: [] as Person[], open: 0, user: null as ChatUser | null,
   msgs: [] as ChatMessage[], draft: "", timer: 0, ctimer: 0, sending: false,
+  /** files chosen but not sent yet (the tray above the message box) */
+  tray: [] as { id: number; file: File; url: string }[],
+  /** files on their way: progress 0..1, or failed */
+  up: {} as Record<number, { file: File; p: number; failed?: boolean; xhr?: XMLHttpRequest }>,
+  rec: null as null | { r: MediaRecorder; chunks: Blob[]; t0: number; tick: number; stream: MediaStream },
 };
+const FILE_ACCEPT = "image/*,audio/*,video/mp4,video/quicktime,video/3gpp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.mp3,.m4a,.aac,.ogg,.opus,.wav,.webm";
+const OK_EXT = /\.(pdf|docx?|xlsx?|pptx?|txt|csv|odt|png|jpe?g|gif|webp|mp3|m4a|aac|ogg|oga|opus|wav|weba|webm|mp4|mov|3gp|m4v)$/i;
+const KIND_LOOK: Record<string, [string, string]> = { pdf: ["PDF", "#C42B2B"], doc: ["DOC", "#2B5BC4"], docx: ["DOC", "#2B5BC4"], odt: ["DOC", "#2B5BC4"], xls: ["XLS", "#16794A"], xlsx: ["XLS", "#16794A"], csv: ["CSV", "#16794A"], ppt: ["PPT", "#C2560C"], pptx: ["PPT", "#C2560C"], txt: ["TXT", "#5A6278"] };
+const extOf = (n: string) => (n.includes(".") ? n.split(".").pop()!.toLowerCase() : "");
+const sizeText = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+const inlineUrl = (u: string) => `${u}${u.includes("?") ? "&" : "?"}inline=1`;
 
 function convRow(c: Conv) {
   return `<button type="button" class="mc" aria-pressed="${c.id === M.open}" data-a="open" data-v="${c.id}">${avatar(c.name, c.avatar_url)}<span class="gr" style="min-width: 0"><span class="hb"><b>${esc(c.name)}</b><span class="mu">${esc(shortTime(c.lastTimestamp))}</span></span><span class="mu bl" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(c.lastMessage || "No messages yet")}</span></span>${c.unread ? `<em class="un" aria-label="${c.unread} unread">${c.unread}</em>` : ""}</button>`;
@@ -59,11 +72,26 @@ function listHtml() {
   const extra = M.found.filter((p) => !known.has(p.id));
   return `${list.map(convRow).join("")}${extra.length ? `<p class="mu" style="padding: 10px 8px 4px">Start a new chat</p>${extra.map((p) => `<button type="button" class="mc" data-a="open" data-v="${p.id}">${avatar(p.name, p.avatar_url)}<span class="gr"><b>${esc(p.name)}</b><span class="mu bl">${esc(roleWord(p.role))}</span></span></button>`).join("")}` : ""}${!list.length && !extra.length ? `<p class="mu" style="padding: 12px 8px">${q ? (q.length < 2 ? "Keep typing to find someone." : "No one with that name.") : "No chats yet."}</p>` : ""}`;
 }
-function fileHtml(m: ChatMessage) {
+function fileHtml(m: ChatMessage, mine: boolean) {
   const f = m.file!;
-  const img = /^image\//.test(f.mime || "");
-  return img ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(f.name)}" style="max-width: 260px; max-height: 220px; border-radius: 12px; display: block"></a>`
-    : `<a href="${esc(f.url)}" download="${esc(f.name)}" style="display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none">${IC("file", 20)}<span><b class="bl">${esc(f.name)}</b><span class="mu">${esc(f.size_text || "")}</span></span>${IC("download", 16)}</a>`;
+  const mime = f.mime || "";
+  const sub = mine ? "color: rgba(255,255,255,.8)" : "";
+  if (mime.startsWith("image/")) return `<button type="button" class="mimg" data-a="view" data-v="${m.id}" aria-label="Open the photo ${esc(f.name)}"><img src="${esc(inlineUrl(f.url))}" alt="${esc(f.name)}" loading="lazy"></button>`;
+  if (mime.startsWith("video/")) return `<video class="mvid" controls preload="metadata" src="${esc(inlineUrl(f.url))}" aria-label="Video ${esc(f.name)}"></video><span class="mfs" style="${sub}">${esc(f.size_text)} · <a href="${esc(f.url)}" download="${esc(f.name)}" style="color: inherit">Download</a></span>`;
+  if (mime.startsWith("audio/")) {
+    const voice = /^voice-note/i.test(f.name);
+    return `<span class="maud">${IC(voice ? "mic" : "music", 18)}<span><b class="bl" style="font-size: 13px">${voice ? "Voice note" : esc(f.name)}</b><audio controls preload="metadata" src="${esc(inlineUrl(f.url))}"></audio></span></span>`;
+  }
+  const [label, color] = KIND_LOOK[f.ext] ?? [(f.ext || "FILE").slice(0, 4).toUpperCase(), "#5A6278"];
+  const canView = mime === "application/pdf" || mime.startsWith("text/plain");
+  return `<span class="mdoc"><i style="background: ${mine ? "rgba(255,255,255,.22)" : color}">${esc(label)}</i><span style="min-width: 0"><b class="bl">${esc(f.name)}</b><span class="mfs" style="${sub}">${esc(f.size_text || "")}</span></span>
+<span class="mdoca">${canView ? `<a href="${esc(inlineUrl(f.url))}" target="_blank" rel="noopener" aria-label="Open ${esc(f.name)}" title="Open">${IC("eye", 16)}</a>` : ""}<a href="${esc(f.url)}" download="${esc(f.name)}" aria-label="Download ${esc(f.name)}" title="Download">${IC("download", 16)}</a></span></span>`;
+}
+/** A file on its way: its name, a bar that fills as it uploads, or "Not sent" with Try again. */
+function uploadHtml(id: number) {
+  const u = M.up[id];
+  const img = u.file.type.startsWith("image/");
+  return `<div class="bb me2"><p class="mup" style="background: #4361EE; color: #FFFFFF; border-color: #4361EE; border-radius: 14px 4px 14px 14px">${img ? `<img src="${esc(URL.createObjectURL(u.file))}" alt="" style="opacity: .6">` : ""}<span class="mupn">${esc(u.file.name)} · ${esc(sizeText(u.file.size))}</span><span class="mupb" role="progressbar" aria-label="Sending ${esc(u.file.name)}" aria-valuenow="${Math.round(u.p * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width: ${Math.round(u.p * 100)}%"></i></span></p><span class="mu">${u.failed ? `Not sent · <button type="button" class="tx" data-a="upRetry" data-v="${id}">Try again</button> · <button type="button" class="tx" data-a="upDrop" data-v="${id}">Remove</button>` : `Sending… ${Math.round(u.p * 100)}% · <button type="button" class="tx" data-a="upStop" data-v="${id}">Stop</button>`}</span></div>`;
 }
 function bubbles() {
   let day = "";
@@ -71,16 +99,17 @@ function bubbles() {
     const mine = m.sender_id === M.me;
     const d = dayLabel(m.timestamp);
     const div = d !== day ? `<p class="mu" style="text-align: center; font-size: 12px; margin: 6px 0">${(day = d)}</p>` : "";
-    if (m.kind === "call") return `${div}<p class="mu" style="text-align: center; font-size: 13px">${IC("phone", 13).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(m.text)}, ${clock(m.timestamp)}</p>`;
-    const body = m.kind === "file" && m.file ? fileHtml(m) : esc(m.text).replace(/\n/g, "<br>");
+    if (m.kind === "call") return `${div}<p class="mu" style="text-align: center; font-size: 13px">${IC(/video/i.test(m.text) ? "video" : "phone", 13).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(m.text.replace(/^\s*(📞|📹|🎥)\s*/u, ""))}, ${clock(m.timestamp)}</p>`;
+    const body = m.kind === "file" && m.file ? fileHtml(m, mine) : esc(m.text).replace(/\n/g, "<br>");
     const st = m.failed ? " Not sent" : m.pending ? " Sending…" : mine && m.read ? " Read" : "";
-    return `${div}<div class="bb${mine ? " me2" : ""}"><p${mine ? ' style="background: #4361EE; color: #FFFFFF; border-color: #4361EE; border-radius: 14px 4px 14px 14px"' : ""}>${body}</p><span class="mu">${clock(m.timestamp)}${st}</span></div>`;
-  }).join("");
+    const media = m.kind === "file" && m.file && /^(image|video)\//.test(m.file.mime || "");
+    return `${div}<div class="bb${mine ? " me2" : ""}"><p class="${media ? "mmed" : ""}"${mine ? ' style="background: #4361EE; color: #FFFFFF; border-color: #4361EE; border-radius: 14px 4px 14px 14px"' : ""}>${body}</p><span class="mu">${clock(m.timestamp)}${st}</span></div>`;
+  }).join("") + Object.keys(M.up).map((k) => uploadHtml(Number(k))).join("");
 }
 function chatHtml() {
   if (!M.open) {
-    return M.convs.length ? `<div style="margin: auto; text-align: center; padding: 40px" class="mu">${IC("chat", 28).replace("display: block", "display: block; margin: 0 auto 10px")}${MR.teacher ? "Pick a chat, or search for a learner, parent or teacher." : "Pick a chat, or search for a friend, teacher or family member."}</div>`
-      : `<div style="margin: auto; text-align: center; padding: 40px; max-width: 360px">${IC("chat", 30).replace("display: block", "display: block; margin: 0 auto 12px; color: #4361EE")}<b class="bl" style="font-size: 16px">No messages yet</b>${MR.teacher ? `<p class="mu" style="margin: 6px 0 14px">Families and learners you teach can write to you here. You can also start a chat with a learner or parent.</p><a class="bt" href="/teacher-parent?tab=learners">My learners</a>` : `<p class="mu" style="margin: 6px 0 14px">Chat with friends, your teachers and your family. Add friends first, then say hello.</p><a class="bt" href="${MR.base}?tab=friends">Find friends</a>`}</div>`;
+    return M.convs.length ? `<div style="margin: auto; text-align: center; padding: 40px" class="mu">${IC("chat", 28).replace("display: block", "display: block; margin: 0 auto 10px")}${MR.teacher ? "Pick a chat, or search for a learner, parent or teacher." : MR.parent ? "Pick a chat, or search for your child or a teacher." : "Pick a chat, or search for a friend, teacher or family member."}</div>`
+      : `<div style="margin: auto; text-align: center; padding: 40px; max-width: 360px">${IC("chat", 30).replace("display: block", "display: block; margin: 0 auto 12px; color: #4361EE")}<b class="bl" style="font-size: 16px">No messages yet</b>${MR.teacher ? `<p class="mu" style="margin: 6px 0 14px">Families and learners you teach can write to you here. You can also start a chat with a learner or parent.</p><a class="bt" href="/teacher-parent?tab=learners">My learners</a>` : MR.parent ? `<p class="mu" style="margin: 6px 0 14px">You can always message your child. Their teachers can write to you here too.</p><a class="bt" href="/parent-children">My children</a>` : `<p class="mu" style="margin: 6px 0 14px">Chat with friends, your teachers and your family. Add friends first, then say hello.</p><a class="bt" href="${MR.base}?tab=friends">Find friends</a>`}</div>`;
   }
   const u = M.user;
   const c = M.convs.find((x) => x.id === M.open);
@@ -90,22 +119,35 @@ function chatHtml() {
   return `<div class="mh">${avatar(name, u?.user.avatar_url ?? c?.avatar_url)}<span class="gr"><b>${esc(name)}</b><span class="mu bl">${esc(roleWord(u?.user.role || c?.role))}</span></span>
 <button type="button" class="ib" aria-label="Voice call" data-a="call" data-v="audio"${can ? "" : " disabled"}>${IC("phone")}</button><button type="button" class="ib" aria-label="Video call" data-a="call" data-v="video"${can ? "" : " disabled"}>${IC("video")}</button><a class="ib" href="${MR.base}?u=${M.open}&options=1" aria-label="Chat options">${IC("dots")}</a></div>
 <div class="mb2" id="msBody" aria-live="polite"><p class="mu" style="text-align: center; margin: auto auto 10px">Only the two of you can read this chat, and Eschool staff if it is reported.</p>${bubbles()}</div>
-${why ? `<p class="mu" role="status" style="padding: 12px 18px; background: #FFFFFF; border-top: 1px solid #E8EBF2">${IC("lock", 14).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(why)}</p>` : `${MR.teacher ? `<div class="chs" style="padding: 10px 18px 0; background: #FFFFFF; border-top: 1px solid #E8EBF2" aria-label="Quick replies">${quick().slice(0, 3).map((t, i) => `<button type="button" class="ch" data-a="qr" data-v="${i}" title="${esc(t)}" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(t)}</button>`).join("")}<a class="tx" href="${MR.base}?replies=1" style="align-self: center">More</a></div>` : ""}<form class="mf" id="msForm"><button type="button" class="ib" aria-label="Attach a file" data-a="attach">${IC("clip")}</button><input type="file" id="msFile" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,image/*"><input class="tin" id="msInput" style="margin: 0; flex: 1" aria-label="Message" placeholder="Type a message" maxlength="2000" autocomplete="off" value="${esc(M.draft)}"><button class="bt"${M.sending ? " disabled" : ""}>${IC("send", 16)}Send</button></form>`}`;
+${why ? `<p class="mu" role="status" style="padding: 12px 18px; background: #FFFFFF; border-top: 1px solid #E8EBF2">${IC("lock", 14).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(why)}</p>` : `${MR.teacher ? `<div class="chs" style="padding: 10px 18px 0; background: #FFFFFF; border-top: 1px solid #E8EBF2" aria-label="Quick replies">${quick().slice(0, 3).map((t, i) => `<button type="button" class="ch" data-a="qr" data-v="${i}" title="${esc(t)}" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(t)}</button>`).join("")}<a class="tx" href="${MR.base}?replies=1" style="align-self: center">More</a></div>` : ""}<div id="msTray">${trayHtml()}</div><form class="mf" id="msForm"><button type="button" class="ib" aria-label="Attach photos or files" title="Photos and files (or drop them here, or paste a picture)" data-a="attach">${IC("clip")}</button><input type="file" id="msFile" hidden multiple accept="${FILE_ACCEPT}"><input class="tin" id="msInput" style="margin: 0; flex: 1" aria-label="Message" placeholder="${M.tray.length ? "Add a message (optional)" : "Type a message"}" maxlength="2000" autocomplete="off" value="${esc(M.draft)}">${canRecord() ? `<button type="button" class="ib" aria-label="Record a voice note" title="Record a voice note" data-a="rec">${IC("mic")}</button>` : ""}<button class="bt"${M.sending ? " disabled" : ""}>${IC("send", 16)}${M.tray.length ? `Send ${M.tray.length > 1 ? M.tray.length : ""}` : "Send"}</button></form>`}<div class="mdrop" id="msDrop" hidden>${IC("clip", 28)}<b>Drop to add to the message</b></div>`;
 }
 function paint(main: HTMLElement, all = true) {
   if (all) {
-    main.innerHTML = `<section class="ml" aria-label="Chats"><div class="hb" style="margin-bottom: 12px"><h1>Messages</h1><a class="tx" href="${MR.base}?group=1">Group call</a></div><label class="fld" style="flex: none">${IC("search", 16)}<input type="search" id="msQ" aria-label="Search chats" placeholder="${MR.teacher ? "Learners, parents, teachers" : "Search friends, teachers, family"}" value="${esc(M.q)}" autocomplete="off"></label><div class="mlist" id="msList">${listHtml()}</div></section><section class="mr" aria-label="Chat" id="msChat">${chatHtml()}</section>`;
+    main.innerHTML = `<section class="ml" aria-label="Chats"><div class="hb" style="margin-bottom: 12px"><h1>Messages</h1><a class="tx" href="${MR.base}?group=1">Group call</a></div><label class="fld" style="flex: none">${IC("search", 16)}<input type="search" id="msQ" aria-label="Search chats" placeholder="${MR.teacher ? "Learners, parents, teachers" : MR.parent ? "Your children and their teachers" : "Search friends, teachers, family"}" value="${esc(M.q)}" autocomplete="off"></label><div class="mlist" id="msList">${listHtml()}</div></section><section class="mr" aria-label="Chat" id="msChat">${chatHtml()}</section>`;
   } else {
     const l = document.getElementById("msList"); if (l) l.innerHTML = listHtml();
   }
-  const b = document.getElementById("msBody"); if (b) b.scrollTop = b.scrollHeight;
+  const b = document.getElementById("msBody"); if (b) toEnd(b);
+}
+/** Keeps the chat at its newest message while pictures and videos above it finish loading (they push it up). */
+let stuck = true;
+function toEnd(b: HTMLElement) {
+  stuck = true;
+  b.scrollTop = b.scrollHeight;
+  if (b.dataset.stick) return;
+  b.dataset.stick = "1";
+  // only the person's own scrolling unsticks it (growing content fires scroll events too)
+  const check = () => requestAnimationFrame(() => { stuck = b.scrollHeight - b.scrollTop - b.clientHeight < 80; });
+  for (const ev of ["wheel", "touchmove", "keydown", "pointerup"]) b.addEventListener(ev, check, { passive: true });
+  b.addEventListener("load", () => { if (stuck) b.scrollTop = b.scrollHeight; }, true);
+  b.addEventListener("loadedmetadata", () => { if (stuck) b.scrollTop = b.scrollHeight; }, true);
 }
 function paintBody() {
   const b = document.getElementById("msBody");
   if (!b) return;
   const atEnd = b.scrollHeight - b.scrollTop - b.clientHeight < 80;
   b.innerHTML = `<p class="mu" style="text-align: center; margin: auto auto 10px">Only the two of you can read this chat, and Eschool staff if it is reported.</p>${bubbles()}`;
-  if (atEnd) b.scrollTop = b.scrollHeight;
+  if (atEnd) toEnd(b);
 }
 async function loadConvs() {
   const c = await api.old<Conv[]>("/messages/conversations");
@@ -128,7 +170,7 @@ async function openChat(main: HTMLElement, id: number) {
     const c = M.convs.find((x) => x.id === id); if (c) c.unread = 0;
     setCount("msgs", M.convs.reduce((s, x) => s + (x.unread || 0), 0));
     document.getElementById("msChat")!.innerHTML = chatHtml(); paint(main, false);
-    const b = document.getElementById("msBody"); if (b) b.scrollTop = b.scrollHeight;
+    const b = document.getElementById("msBody"); if (b) toEnd(b);
     document.getElementById("msInput")?.focus();
   } catch (e) {
     document.getElementById("msChat")!.innerHTML = `<p role="alert" class="err" style="margin: auto; padding: 20px">${esc(errMsg(e, "Couldn't open this chat."))}</p>`;
@@ -157,15 +199,130 @@ async function sendText(main: HTMLElement) {
   } catch (e) { temp.pending = false; temp.failed = true; toast(errMsg(e, "Not sent. Check your connection.")); }
   paintBody();
 }
-async function sendFile(file: File) {
-  if (file.size > 10 * 1024 * 1024) { toast("That file is bigger than 10 MB."); return; }
-  const form = new FormData(); form.append("receiver_id", String(M.open)); form.append("file", file, file.name);
-  toast(`Sending ${file.name}…`);
-  const r = await fetch("/messages/send-file", { method: "POST", body: form, credentials: "same-origin", headers: { "X-Requested-With": "XMLHttpRequest" } });
-  const d = (await r.json().catch(() => ({}))) as { success?: boolean; message?: ChatMessage | string };
-  if (!r.ok || !d.success) { toast(typeof d.message === "string" ? d.message : "The file could not be sent."); return; }
-  if (d.message && typeof d.message !== "string") M.msgs.push(d.message);
+function trayHtml() {
+  if (M.rec) {
+    const sec = Math.floor((Date.now() - M.rec.t0) / 1000);
+    return `<div class="mtray mrec" role="status"><i class="mrdot"></i><b>Recording ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</b><span class="mu">Up to 5 minutes</span><span style="flex: 1"></span><button type="button" class="tx" data-a="recNo">Cancel</button><button type="button" class="bt" data-a="recGo">${IC("send", 14)}Send voice note</button></div>`;
+  }
+  if (!M.tray.length) return "";
+  return `<div class="mtray" role="region" aria-label="Files to send">${M.tray.map((t) => {
+    const img = t.file.type.startsWith("image/");
+    const [label, color] = KIND_LOOK[extOf(t.file.name)] ?? [(extOf(t.file.name) || "FILE").slice(0, 4).toUpperCase(), t.file.type.startsWith("audio/") ? "#7C3AED" : t.file.type.startsWith("video/") ? "#0F766E" : "#5A6278"];
+    return `<span class="mtf">${img ? `<img src="${esc(t.url)}" alt="">` : `<i style="background: ${color}">${esc(label)}</i>`}<span class="mtn"><b class="bl">${esc(t.file.name)}</b><span class="mu">${esc(sizeText(t.file.size))}</span></span><button type="button" class="ib" aria-label="Remove ${esc(t.file.name)}" data-a="trayDel" data-v="${t.id}">${IC("x", 14)}</button></span>`;
+  }).join("")}<button type="button" class="tx" data-a="trayClear">Clear</button></div>`;
+}
+function paintTray() {
+  const t = document.getElementById("msTray"); if (t) t.innerHTML = trayHtml();
+  const btn = document.querySelector<HTMLButtonElement>("#msForm .bt");
+  if (btn) btn.innerHTML = `${IC("send", 16)}${M.tray.length ? `Send ${M.tray.length > 1 ? M.tray.length : ""}` : "Send"}`;
+  const input = document.getElementById("msInput") as HTMLInputElement | null;
+  if (input) input.placeholder = M.tray.length ? "Add a message (optional)" : "Type a message";
+}
+/** Adds files to the tray (from the paperclip, a drop or a paste), checking type and size first. */
+function addFiles(list: FileList | File[]) {
+  for (const f of Array.from(list)) {
+    if (!OK_EXT.test(f.name) && !/^image\//.test(f.type)) { toast(`${f.name} can't be sent. Send pictures, documents, sound or video.`); continue; }
+    const max = f.type.startsWith("video/") ? 25 : 10;
+    if (f.size > max * 1024 * 1024) { toast(`${f.name} is bigger than ${max} MB.`); continue; }
+    if (M.tray.length >= 10) { toast("Up to 10 files at a time."); break; }
+    // a pasted picture has no real name
+    const file = f.name && f.name !== "image.png" ? f : new File([f], `photo-${Date.now()}.${(f.type.split("/")[1] || "png").replace("jpeg", "jpg")}`, { type: f.type });
+    M.tray.push({ id: Date.now() + Math.random(), file, url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "" });
+  }
+  paintTray();
+  document.getElementById("msInput")?.focus();
+}
+/** Uploads one file with a progress bar in the chat; it stays with "Try again" if it fails. */
+function upload(id: number) {
+  const u = M.up[id];
+  if (!u) return Promise.resolve();
+  u.failed = false; u.p = 0;
+  return new Promise<void>((done) => {
+    const form = new FormData(); form.append("receiver_id", String(M.open)); form.append("file", u.file, u.file.name);
+    const xhr = new XMLHttpRequest(); u.xhr = xhr;
+    xhr.open("POST", "/messages/send-file");
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+    let last = 0;
+    xhr.upload.onprogress = (e) => { if (!e.lengthComputable) return; u.p = e.loaded / e.total; if (Date.now() - last > 120) { last = Date.now(); paintBody(); } };
+    xhr.onload = () => {
+      let d: { success?: boolean; message?: ChatMessage | string } = {};
+      try { d = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300 && d.success) {
+        delete M.up[id];
+        if (d.message && typeof d.message !== "string" && !M.msgs.some((x) => x.id === (d.message as ChatMessage).id)) M.msgs.push(d.message);
+      } else { u.failed = true; toast(typeof d.message === "string" ? d.message : `${u.file.name} could not be sent.`); }
+      paintBody(); done();
+    };
+    xhr.onerror = () => { u.failed = true; toast(`${u.file.name} could not be sent. Check your connection.`); paintBody(); done(); };
+    xhr.onabort = () => { delete M.up[id]; paintBody(); done(); };
+    xhr.send(form);
+    paintBody();
+    const b = document.getElementById("msBody"); if (b) toEnd(b);
+  });
+}
+async function sendTray(main: HTMLElement) {
+  const items = M.tray.splice(0);
+  paintTray();
+  for (const t of items) M.up[t.id] = { file: t.file, p: 0 };
   paintBody();
+  for (const t of items) await upload(t.id);
+  try { await loadConvs(); paint(main, false); } catch { /* next time */ }
+}
+
+// ---------------------------------------------------------------- voice notes
+const canRecord = () => typeof window !== "undefined" && "MediaRecorder" in window && !!navigator.mediaDevices?.getUserMedia;
+async function startRec() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported?.(t)) || "";
+    const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const rec = { r, chunks: [] as Blob[], t0: Date.now(), tick: 0, stream };
+    r.ondataavailable = (e) => { if (e.data.size) rec.chunks.push(e.data); };
+    r.start(250);
+    rec.tick = window.setInterval(() => { paintTray(); if (Date.now() - rec.t0 > 5 * 60 * 1000) void stopRec(true); }, 500);
+    M.rec = rec; paintTray();
+  } catch { toast("Eschool needs your microphone to record. Allow it in the browser and try again."); }
+}
+async function stopRec(send: boolean) {
+  const rec = M.rec; if (!rec) return;
+  M.rec = null; clearInterval(rec.tick);
+  await new Promise<void>((res) => { rec.r.onstop = () => res(); try { rec.r.stop(); } catch { res(); } });
+  rec.stream.getTracks().forEach((t) => t.stop());
+  paintTray();
+  if (!send) return;
+  if (Date.now() - rec.t0 < 800) { toast("Hold on a little longer to record."); return; }
+  const type = rec.r.mimeType || "audio/webm";
+  const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+  const file = new File(rec.chunks, `voice-note-${Date.now()}.${ext}`, { type: type.split(";")[0] });
+  const id = Date.now();
+  M.up[id] = { file, p: 0 };
+  await upload(id);
+  try { await loadConvs(); } catch { /* next time */ }
+}
+
+// ---------------------------------------------------------------- a photo, big (a lightbox)
+function viewPhoto(id: number) {
+  const pics = M.msgs.filter((m) => m.kind === "file" && m.file && (m.file.mime || "").startsWith("image/"));
+  let i = Math.max(0, pics.findIndex((m) => m.id === id));
+  const box = document.createElement("div");
+  box.className = "mlight"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Photo");
+  const draw = () => {
+    const m = pics[i], f = m.file!;
+    box.innerHTML = `<div class="mlt"><span><b>${esc(f.name)}</b><span>${esc(f.size_text)} · ${esc(dayLabel(m.timestamp))}, ${esc(clock(m.timestamp))}</span></span><a class="ib" href="${esc(f.url)}" download="${esc(f.name)}" aria-label="Download">${IC("download", 18)}</a><button type="button" class="ib" data-x="close" aria-label="Close">${IC("x", 18)}</button></div>
+<img src="${esc(inlineUrl(f.url))}" alt="${esc(f.name)}">${pics.length > 1 ? `<button type="button" class="ib mlp" data-x="prev" aria-label="Previous photo"${i === 0 ? " disabled" : ""}>${IC("chevLeft", 22)}</button><button type="button" class="ib mln" data-x="next" aria-label="Next photo"${i === pics.length - 1 ? " disabled" : ""}>${IC("chevRight", 22)}</button>` : ""}`;
+  };
+  const close = () => { box.remove(); document.removeEventListener("keydown", key); };
+  const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); if (e.key === "ArrowLeft" && i > 0) { i--; draw(); } if (e.key === "ArrowRight" && i < pics.length - 1) { i++; draw(); } };
+  box.addEventListener("click", (e) => {
+    const x = (e.target as HTMLElement).closest<HTMLElement>("[data-x]")?.dataset.x;
+    if (x === "close" || e.target === box) close();
+    if (x === "prev" && i > 0) { i--; draw(); }
+    if (x === "next" && i < pics.length - 1) { i++; draw(); }
+  });
+  document.addEventListener("keydown", key);
+  draw(); document.body.appendChild(box);
+  box.querySelector<HTMLElement>('[data-x="close"]')?.focus();
 }
 
 // ---------------------------------------------------------------- chat options (Web-Chat-options)
@@ -304,6 +461,19 @@ export async function renderTeacherMessagesWeb(root: HTMLElement, s: Shell) {
   if (new URLSearchParams(location.search).get("replies")) return repliesPage(main);
   return messagesIn(main, s);
 }
+/** The parent website's Messages: the same chats, in the parent frame. A parent can always message their child. */
+export async function renderParentMessagesWeb(root: HTMLElement, s: Shell) {
+  MR.teacher = false; MR.base = "/parent-message"; MR.parent = true;
+  const main = parentFrame(root, s, "messages", "/parent-message", "Messages");
+  return messagesIn(main, s);
+}
+/** The admin website's Messages (the design's "Messages and a chat (website)"): the same chats, in the admin frame, with saved replies. */
+export async function renderAdminMessagesWeb(root: HTMLElement, s: Shell) {
+  MR.teacher = true; MR.base = "/admin_messages";
+  const main = adminFrame(root, s, "messages", "/admin_messages", "Messages");
+  if (new URLSearchParams(location.search).get("replies")) return repliesPage(main);
+  return messagesIn(main, s);
+}
 export async function renderMessagesWeb(root: HTMLElement, s: Shell) {
   const q = new URLSearchParams(location.search);
   if (location.hash === "#friends") { history.replaceState(null, "", "/messages?tab=friends"); q.set("tab", "friends"); }
@@ -337,14 +507,37 @@ async function messagesIn(main: HTMLElement, s: Shell) {
       paint(main, false);
     }, 300);
   });
-  main.addEventListener("submit", (ev) => { if ((ev.target as HTMLElement).id === "msForm") { ev.preventDefault(); void sendText(main); } });
+  main.addEventListener("submit", (ev) => {
+    if ((ev.target as HTMLElement).id !== "msForm") return;
+    ev.preventDefault();
+    const hasText = !!(document.getElementById("msInput") as HTMLInputElement | null)?.value.trim();
+    if (M.tray.length) void sendTray(main).then(() => { if (hasText) void sendText(main); });
+    else void sendText(main);
+  });
   main.addEventListener("change", (ev) => {
     const t = ev.target as HTMLInputElement;
-    if (t.id === "msFile" && t.files?.[0]) { void sendFile(t.files[0]); t.value = ""; }
+    if (t.id === "msFile" && t.files?.length) { addFiles(t.files); t.value = ""; }
   });
+  // drop files anywhere on the open chat, or paste a picture into the message box
+  let dragDepth = 0;
+  const canDrop = () => !!M.open && !!document.getElementById("msForm");
+  main.addEventListener("dragenter", (e) => { if (!canDrop() || !e.dataTransfer?.types.includes("Files")) return; dragDepth++; const d = document.getElementById("msDrop"); if (d) d.hidden = false; });
+  main.addEventListener("dragover", (e) => { if (canDrop() && e.dataTransfer?.types.includes("Files")) e.preventDefault(); });
+  main.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; const d = document.getElementById("msDrop"); if (d) d.hidden = true; } });
+  main.addEventListener("drop", (e) => { if (!canDrop() || !e.dataTransfer?.files.length) return; e.preventDefault(); dragDepth = 0; const d = document.getElementById("msDrop"); if (d) d.hidden = true; addFiles(e.dataTransfer.files); });
+  main.addEventListener("paste", (e) => { const files = Array.from(e.clipboardData?.files ?? []); if (!files.length || !canDrop()) return; e.preventDefault(); addFiles(files); });
   onAct(main, async (a, v) => {
     if (a === "open") await openChat(main, Number(v));
     else if (a === "attach") document.getElementById("msFile")?.click();
+    else if (a === "trayDel") { const t = M.tray.find((x) => String(x.id) === v); if (t?.url) URL.revokeObjectURL(t.url); M.tray = M.tray.filter((x) => String(x.id) !== v); paintTray(); }
+    else if (a === "trayClear") { M.tray.forEach((t) => t.url && URL.revokeObjectURL(t.url)); M.tray = []; paintTray(); }
+    else if (a === "upRetry") void upload(Number(v));
+    else if (a === "upDrop") { delete M.up[Number(v)]; paintBody(); }
+    else if (a === "upStop") M.up[Number(v)]?.xhr?.abort();
+    else if (a === "view") viewPhoto(Number(v));
+    else if (a === "rec") void startRec();
+    else if (a === "recNo") void stopRec(false);
+    else if (a === "recGo") void stopRec(true);
     else if (a === "call" && M.user) callPerson(M.user.user, v as "audio" | "video");
     else if (a === "qr") {
       const t = quick()[Number(v)] || "";

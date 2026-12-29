@@ -8,5 +8,5 @@ import { forwardToOldApp } from "@/lib/legacy";
 export function GET(request: Request) {
   const page = (request.headers.get("accept") || "").includes("text/html") && !request.headers.get("x-requested-with");
   if (!page || new URL(request.url).searchParams.get("old") === "1") return forwardToOldApp(request);
-  return kitPage("notifications", "/notifications", "Notifications", "student", () => forwardToOldApp(request), { teacher: "teacher-notifications" });
+  return kitPage("notifications", "/notifications", "Notifications", "student", () => forwardToOldApp(request), { teacher: "teacher-notifications", admin: "admin-notifications", parent: "parent-notifications" });
 }

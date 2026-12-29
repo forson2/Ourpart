@@ -100,6 +100,12 @@ function fromHsl(h: number, s: number, l: number, a: number) {
   return a < 1 ? `rgba(${f(0)}, ${f(8)}, ${f(4)}, ${+a.toFixed(3)})` : `#${[f(0), f(8), f(4)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Dark text for bright buttons (amber). Kept as it is on the dark screen, because the button stays bright. */
+export const ON_BRIGHT = '#14193B';
+/** The blue "pick up where you left off" strip, its white button and the button's blue words: the same on both screens. */
+export const STRIP = { bg: '#4361EE', btn: '#FEFEFE', ink: '#3350D8', soft: '#E3E8FF' } as const;
+const KEEP = new Set<string>([ON_BRIGHT, STRIP.btn, STRIP.ink, STRIP.soft]);
+
 const BACKGROUND_PROPS = new Set(['backgroundColor', 'borderColor', 'borderTopColor', 'borderBottomColor', 'borderLeftColor', 'borderRightColor']);
 const TEXT_PROPS = new Set(['color', 'tintColor', 'textDecorationColor']);
 
@@ -108,6 +114,7 @@ const TEXT_PROPS = new Set(['color', 'tintColor', 'textDecorationColor']);
  * (keeping their tint), dark text goes light. Brand colours in the middle (blue, green, amber) stay as they are.
  */
 export function darkenColor(prop: string, value: string): string {
+  if (KEEP.has(value)) return value; // dark text on amber buttons, the blue strip's white button: they stay as they are
   const c = parse(value);
   if (!c) return value;
   const [r, g, b, a] = c;
@@ -116,7 +123,8 @@ export function darkenColor(prop: string, value: string): string {
   const { h, s, l } = toHsl(c);
   if (BACKGROUND_PROPS.has(prop)) {
     if (a < 1 && l < 0.5) return value; // dim scrims stay dim
-    if (l >= 0.8) return fromHsl(h, s * 0.55, 0.1 + (1 - l) * 0.55, a);
+    if (l >= 0.995) return fromHsl(h, 0.06, 0.063, a);
+    if (l >= 0.8) return fromHsl(h, s * 0.4, 0.07 + (1 - l) * 0.5, a);
     return value;
   }
   if (TEXT_PROPS.has(prop)) {

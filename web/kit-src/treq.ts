@@ -2,6 +2,8 @@
 // (Web-Requests.dc.html), with "Accept" opening the design's accept form (Web-Request-accept.dc.html) in the card
 // itself. Decline needs a second tap. Money is in KES: the family pays Eschool, Eschool keeps 15% and pays the
 // teacher on the 1st. Lessons happen only in Eschool calls.
+import { celebrate } from "./motion";
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { LENGTHS, LESSON_MAX, LESSON_MIN, initials, listOf, loadDashboard, money, plural, type Dashboard, type Eng, type Profile } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -20,7 +22,7 @@ const R = {
 
 export async function renderTeacherRequestsWeb(root: HTMLElement, s: Shell) {
   const main = teacherFrame(root, s, "requests", "/teacher-requests", "Requests");
-  main.innerHTML = head() + `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading your requests…</p>`;
+  main.innerHTML = skeleton("list");
   const [t, p, d] = await Promise.all([
     api.old<{ engagements: Eng[] }>("/api/tutoring/teacher"),
     api.old<{ profile?: Profile }>("/api/tutor-profile").catch(() => ({ profile: {} as Profile })),
@@ -155,7 +157,7 @@ function wire(main: HTMLElement) {
           const e = R.eng.find((x) => x.id === id);
           R.eng = R.eng.map((x) => (x.id === id ? { ...x, status: "accepted", rate: fee, session_minutes: R.minutes } : x));
           R.open = 0;
-          toast(`Accepted. ${(e?.parent?.name || "The family").split(/\s+/)[0]} can now pay Eschool.`);
+          celebrate(); toast(`Accepted. ${(e?.parent?.name || "The family").split(/\s+/)[0]} can now pay Eschool.`);
           main.querySelector(".kpi")!.outerHTML = kpis();
         } catch (err) { toast(err instanceof Error ? err.message : "Couldn't accept. Try again."); }
         R.busy = false; redraw();

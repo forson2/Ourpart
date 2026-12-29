@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { FormField, Group, ROW_PRESSED, Sheet, useToast } from '@/components/settings/kit';
 import { font, palette, radii } from '@/constants/theme';
 import { useSession } from '@/lib/session';
+import { SkeletonRows } from '@/components/Skeleton';
 
 type Account = { id: number; name: string; initials: string; email_masked: string; avatar_url: string | null; current: boolean };
 
@@ -49,7 +50,7 @@ export function AccountsGroup() {
   return (
     <>
       <Group title="Switch account" footer="Accounts added here stay on this phone, so you can switch without signing out.">
-        {!list && !error ? <ActivityIndicator color={palette.blue} style={{ margin: 16 }} /> : null}
+        {!list && !error ? <SkeletonRows rows={3} /> : null}
         {error ? <Text style={[styles.meta, { padding: 16 }]}>{error}</Text> : null}
         {list?.map((a) => (
           <Pressable

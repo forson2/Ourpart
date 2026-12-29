@@ -6,7 +6,7 @@ import { ApiError } from '@eschool/shared';
 
 import { tap } from '@/components/auth/Buttons';
 import { Icon } from '@/components/Icon';
-import { Tap } from '@/components/motion';
+import { celebrate, Tap } from '@/components/motion';
 import { FormField, Pill, styles as kit } from '@/components/settings/kit';
 import { font, isDark, palette, type } from '@/constants/theme';
 import { addDays, longDay } from '@/lib/schedule';
@@ -134,7 +134,7 @@ function Body({ form, profile, onDone, onClose, bottom }: { form: Form; profile?
           const n = Number(rate);
           return !rate || !Number.isFinite(n) || n < LESSON_MIN || n > LESSON_MAX ? 'Set your fee per lesson, from KES 50 to 100,000.' : null;
         },
-        () => api.old(`/api/tutoring/${e.id}/respond`, { method: 'POST', body: { action: 'accept', rate: Math.round(Number(rate)), session_minutes: minutes, note: note.trim() } }),
+        () => api.old(`/api/tutoring/${e.id}/respond`, { method: 'POST', body: { action: 'accept', rate: Math.round(Number(rate)), session_minutes: minutes, note: note.trim() } }).then((r) => { celebrate(); return r; }),
         `Accepted. ${e.parent.name} has been told and can now pay. ${e.child.first_name} becomes your learner once eSchool confirms the payment.`,
       ),
     };
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   whoName: { fontFamily: font.textSemi, fontSize: 16, lineHeight: 24, color: palette.ink },
   whoMeta: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: palette.inkSoft },
   whoTimes: { fontFamily: font.textSemi, fontSize: 14, lineHeight: 20, color: palette.ink },
-  split: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#232B52' : '#14193B', marginBottom: 24, gap: 12 },
+  split: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#16161B' : '#14193B', marginBottom: 24, gap: 12 },
   splitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   splitLabel: { fontFamily: font.text, fontSize: 14, color: '#C3CAEB' },
   splitValue: { fontFamily: font.textSemi, fontSize: 14, color: '#FFFFFF' },

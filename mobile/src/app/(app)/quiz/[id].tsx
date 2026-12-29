@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInRight, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { useSession } from '@/lib/session';
 import { useCourse, useDailyQuiz } from '@/lib/use-courses';
 import { popIn } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 const AMBER = '#F59E0B';
 
@@ -367,7 +368,7 @@ function Loading({ error, onRetry }: { error: string | null; onRetry: () => void
           <PillButton label="Try again" tone="soft" onPress={onRetry} />
         </View>
       ) : (
-        <ActivityIndicator color={palette.blue} style={{ marginTop: 80 }} />
+        <SkeletonScreen />
       )}
     </View>
   );

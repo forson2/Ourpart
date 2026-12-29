@@ -13,6 +13,8 @@ import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
+import { celebrate } from '@/components/motion';
 
 type GoalType = { key: string; label: string; help: string; icon: string; unit: string; min: number; max: number; default: number; course: 'none' | 'optional' | 'required' };
 type Child = { id: number; name: string; first_name: string; avatar_url?: string | null; stats: { active: number; waiting: number } };
@@ -217,7 +219,7 @@ export default function GoalsTab() {
           Set a goal for your child and the reward for reaching it. eSchool tracks the progress itself from their tests, quizzes, streaks and time on eSchool, tells your child how they&apos;re doing, and lets you know the moment the goal is reached.
         </Text>
 
-        {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!d && !error ? <SkeletonScreen /> : null}
         {error && !d ? (
           <Surface style={[styles.empty, { marginTop: 16 }]}>
             <IconBadge name="alert" bg={palette.dangerSoft} color={palette.danger} />
@@ -317,7 +319,7 @@ export default function GoalsTab() {
                   {current === 'all' ? (
                     <Text style={type.small}>Choose a child above to see goals suggested for them.</Text>
                   ) : !sugs[current] ? (
-                    <ActivityIndicator color={palette.blue} style={{ margin: 12 }} />
+                    <SkeletonRows rows={3} />
                   ) : sugs[current] === 'error' ? (
                     <Text style={[type.small, { color: palette.danger }]}>Couldn&apos;t load suggestions.</Text>
                   ) : (() => {
@@ -690,6 +692,7 @@ function GoalForm({ d, start, edit, titleFor, onClose, onSaved }: {
       } else {
         Object.assign(body, { child_id: f.child, type: f.type, target: f.type === 'course' ? (t?.default ?? 0) : target, course: f.course || null, retry_of: f.retry_of });
         await api.old('/api/parent/goals', { method: 'POST', body });
+        celebrate();
         await onSaved(`Goal set. ${name} has been told and can see it on their dashboard.`, f.child);
       }
     } catch (e) {
@@ -843,6 +846,7 @@ function RewardSheet({ g, kid, onClose, onDone }: { g: Goal; kid?: Child; onClos
                 setBusy(true);
                 try {
                   await api.old(`/api/parent/goals/${g.id}/reward`, { method: 'POST', body: { message: msg.trim() } });
+                  celebrate();
                   await onDone();
                 } catch (e) {
                   setNote(e instanceof Error ? e.message : 'Please try again.');

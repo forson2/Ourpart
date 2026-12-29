@@ -36,6 +36,7 @@ import { font, motion, palette, radii, type } from '@/constants/theme';
 import { dragSpring, rubber, Tap } from '@/components/motion';
 import { useFabRoom } from '@/components/shell/Notes';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 export const ROW_PRESSED = '#F2F0EA';
 
@@ -74,9 +75,7 @@ export function SettingsPage({ title, children, refreshing, onRefresh, footer, b
 export function PageState({ loading, error, onRetry }: { loading: boolean; error: string | null; onRetry: () => void }) {
   if (loading) {
     return (
-      <View style={{ paddingVertical: 80, alignItems: 'center' }}>
-        <ActivityIndicator color={palette.blue} />
-      </View>
+      <SkeletonScreen />
     );
   }
   return (

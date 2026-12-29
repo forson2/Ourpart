@@ -8,7 +8,7 @@
  *  - dragSpring / rubber: gestures hand their speed to the spring, and pulling past the end meets resistance.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type PressableStateCallbackType, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type GestureResponderEvent, type LayoutChangeEvent, type PressableProps, type PressableStateCallbackType, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, {
   Easing, Keyframe, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
@@ -173,4 +173,92 @@ export function Turn({ deg, children }: { deg: number; children: ReactNode }) {
   }, [deg, r, reduce]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.get()}deg` }] }));
   return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/**
+ * A section of a screen that rises into place the first time the screen fills in, one after another by index
+ * (a short cascade, not a show). With "reduce motion" it simply appears.
+ */
+export function Rise({ index = 0, children, style }: { index?: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReducedMotion();
+  const p = useSharedValue(reduce ? 1 : 0);
+  useEffect(() => {
+    if (reduce) return;
+    p.set(withDelay(Math.min(index, 8) * 55, withTiming(1, { duration: 380, easing: EASE_OUT })));
+  }, [p, reduce, index]);
+  const anim = useAnimatedStyle(() => ({ opacity: p.get(), transform: [{ translateY: (1 - p.get()) * 14 }] }));
+  return <Animated.View style={[style, anim]}>{children}</Animated.View>;
+}
+
+// ---------------------------------------------------------------- celebrating a real win
+type Seed = { x: number; dx: number; r: number; d: number; wait: number };
+type Burst = { id: number; seeds: Seed[] };
+let burstListener: ((b: Burst) => void) | null = null;
+/** A short confetti burst over the whole app, for a real win (a reward given, a goal set, a child linked, a swap). */
+export function celebrate() {
+  const seeds = Array.from({ length: 40 }, () => ({ x: Math.random(), dx: (Math.random() - 0.5) * 220, r: 360 + Math.random() * 540, d: 1100 + Math.random() * 900, wait: Math.random() * 250 }));
+  burstListener?.({ id: Date.now(), seeds });
+}
+const CONFETTI = ['#4361EE', '#F5B700', '#16A34A', '#E5484D', '#7C3AED', '#0EA5E9'];
+function Piece({ i, w, h, seed }: { i: number; w: number; h: number; seed: Seed }) {
+  const p = useSharedValue(0);
+  useEffect(() => {
+    p.set(withDelay(seed.wait, withTiming(1, { duration: seed.d, easing: Easing.bezier(0.25, 0.6, 0.4, 1) })));
+  }, [p, seed]);
+  const anim = useAnimatedStyle(() => ({
+    transform: [{ translateX: seed.x * w + seed.dx * p.get() }, { translateY: -20 + (h + 40) * p.get() }, { rotate: `${seed.r * p.get()}deg` }],
+    opacity: p.get() > 0.92 ? (1 - p.get()) * 12 : 1,
+  }));
+  const round = i % 3 === 0;
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0, width: round ? 7 : 8, height: round ? 7 : 12, borderRadius: round ? 4 : 2, backgroundColor: CONFETTI[i % CONFETTI.length] }, anim]} />;
+}
+/** Put once at the top of the app: it draws the bursts that celebrate() asks for. */
+export function ConfettiHost() {
+  const reduce = useReducedMotion();
+  const [burst, setBurst] = useState<Burst | null>(null);
+  const [size, setSize] = useState({ w: 400, h: 800 });
+  useEffect(() => {
+    burstListener = (b) => setBurst(b);
+    return () => { burstListener = null; };
+  }, []);
+  useEffect(() => {
+    if (!burst) return;
+    const t = setTimeout(() => setBurst(null), 2400);
+    return () => clearTimeout(t);
+  }, [burst]);
+  const onLayout = useCallback((e: LayoutChangeEvent) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }), []);
+  return (
+    <View pointerEvents="none" onLayout={onLayout} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 999, elevation: 999 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {burst && !reduce ? burst.seeds.map((seed, i) => <Piece key={`${burst.id}-${i}`} i={i} w={size.w} h={size.h} seed={seed} />) : null}
+    </View>
+  );
+}
+
+/** A number that counts up from 0 to its value the first time it shows (KES 1,400 · 26% · 12). */
+export function useCountUp(target: number, ms = 800) {
+  const reduce = useReducedMotion();
+  const still = reduce || !Number.isFinite(target) || target < 2;
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    let raf = 0;
+    const t0 = Date.now();
+    const step = () => {
+      const p = Math.min(1, (Date.now() - t0) / ms);
+      setV(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms, still]);
+  return still ? target : v;
+}
+
+/** Text whose leading number counts up the first time it shows ("KES 1,400", "26%", "3 days"); other text as is. */
+export function CountText({ text, style, ...rest }: { text: string } & React.ComponentProps<typeof Text>) {
+  const m = /^(\D{0,5}?)(\d{1,3}(?:,\d{3})+|\d+)(.*)$/.exec(text);
+  const target = m ? Number(m[2].replace(/,/g, '')) : NaN;
+  const v = useCountUp(Number.isFinite(target) ? target : 0);
+  const shown = m && Number.isFinite(target) ? `${m[1]}${v.toLocaleString('en-GB')}${m[3]}` : text;
+  return <Text style={style} accessibilityLabel={text} {...rest}>{shown}</Text>;
 }

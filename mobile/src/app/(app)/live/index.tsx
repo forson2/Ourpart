@@ -17,6 +17,7 @@ import {
 import { useSession } from '@/lib/session';
 import { Tap } from '@/components/motion';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 const TABS: { value: Tab; label: string; icon: IconName }[] = [
   { value: 'live', label: 'Live now', icon: 'video' },
@@ -256,7 +257,7 @@ export default function LiveScreen() {
           error ? (
             <Empty icon="alert" title="Couldn’t load live classes" text="Check your connection and try again." action="Try again" onAction={refresh} />
           ) : (
-            <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} />
+            <SkeletonScreen />
           )
         ) : !list.length ? (
           empty()

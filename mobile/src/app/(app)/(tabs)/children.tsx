@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { tap } from '@/components/auth/Buttons';
 import { Bar, IconBadge, PillButton, SectionTitle, Surface } from '@/components/home/parts';
@@ -15,6 +15,7 @@ import { pageByKey } from '@/lib/pages';
 import { plural, thousands } from '@/lib/parent';
 import { useSession } from '@/lib/session';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Plan = { key: string; name: string; time_left: string | null; expires_on: string | null; ending_soon: boolean; expired_plan: string | null; percent_left: number | null; days_left: number | null };
 type Card = {
@@ -177,7 +178,7 @@ export default function ChildrenTab() {
           <PillButton label="Link a child" tone={kids.length ? 'quiet' : 'blue'} onPress={() => router.push(linkPage as never)} />
         </View>
 
-        {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!d && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>

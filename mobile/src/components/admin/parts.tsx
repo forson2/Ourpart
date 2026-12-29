@@ -8,6 +8,8 @@ import { FormField, Pill, Sheet, styles as kit } from '@/components/settings/kit
 import { font, palette, radii, type } from '@/constants/theme';
 import { errText, initials } from '@/lib/admin';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonRows } from '@/components/Skeleton';
+import { CountText } from '@/components/motion';
 
 /** A number with its label (the old admin pages' KPI cards). Tappable when it filters the list below it. */
 export function Kpi({ label, value, sub, tone, selected, onPress, testID }: {
@@ -17,7 +19,7 @@ export function Kpi({ label, value, sub, tone, selected, onPress, testID }: {
   const body = (
     <>
       <Text style={s.kpiLabel} numberOfLines={2}>{label}</Text>
-      <Text style={[s.kpiValue, { color }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <CountText style={[s.kpiValue, { color }]} numberOfLines={1} adjustsFontSizeToFit text={value} />
       {sub ? <Text style={s.kpiSub} numberOfLines={2}>{sub}</Text> : null}
     </>
   );
@@ -169,7 +171,7 @@ export function Problem({ text, onRetry }: { text: string; onRetry: () => void }
 }
 
 export function Loading() {
-  return <ActivityIndicator color={palette.blue} style={{ marginVertical: 40 }} />;
+  return <SkeletonRows rows={3} />;
 }
 
 /** A small heading inside a screen. */

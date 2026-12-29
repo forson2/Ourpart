@@ -2,6 +2,7 @@
 // (Web-Progress-learners), Lessons (Web-Progress-lessons), Live classes (Web-Progress-live), Money (Web-Progress-money)
 // and the empty page (Web-Progress-empty). Same numbers as the app (/api/teacher/analytics?range=), in KES.
 //   /teacher-progress?tab=overview | learners | lessons | live | money
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { money, plural } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -34,7 +35,7 @@ export async function renderTeacherProgressWeb(root: HTMLElement, s: Shell) {
   const q = new URLSearchParams(location.search);
   P.tab = ["learners", "lessons", "live", "money"].includes(q.get("tab") || "") ? q.get("tab")! : "overview";
   const main = teacherFrame(root, s, "progress", "/teacher-progress", "Progress");
-  main.innerHTML = `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading your numbers…</p>`;
+  main.innerHTML = skeleton("split");
   try {
     [P.d, P.year] = await Promise.all([api.old<Data>("/api/teacher/analytics?range=30"), api.old<Data>("/api/teacher/analytics?range=365").catch(() => null)]);
   } catch (e) { failPage(main, "Progress", e); return; }

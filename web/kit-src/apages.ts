@@ -2,6 +2,7 @@
 // (Web-Overview.dc.html), Users (Web-Users.dc.html), one person (Web-Person.dc.html), Payments' Money tab
 // (Web-Payments.dc.html) and Support (Web-Support.dc.html). Money is in KES with its status; a payment is confirmed
 // or rejected with a second tap. Everything comes from the same data as the app.
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { api, type Shell } from "./api";
 import { ICON, adminFrame, put, setCount, setFound, toast, when, type Found } from "./aframe";
 import { esc } from "./ui";
@@ -60,7 +61,7 @@ export async function renderAdminOverviewWeb(root: HTMLElement, s: Shell) {
   const h = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Africa/Nairobi" }));
   const greet = `${h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}${s.firstname ? `, ${esc(s.firstname)}` : ""}`;
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Nairobi" }).replace(",", "");
-  main.innerHTML = `<div class="hey"><h1>${greet}</h1></div><p class="mu" aria-live="polite">Loading the overview…</p>`;
+  main.innerHTML = skeleton("dash");
   try {
     const [o, [m, p], basic, pro, team] = await Promise.all([
       api.old<Ov>("/api/admin/dashboard/overview?days=7"),
@@ -81,9 +82,9 @@ export async function renderAdminOverviewWeb(root: HTMLElement, s: Shell) {
     const oldest = m.items.slice().sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
     const bars = waiting.filter((x) => x[2]).map((x, i) => `<i style="flex: 1; min-width: 0"><i style="display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,${(0.95 - i * 0.14).toFixed(2)})"></i><span class="bl" style="font-size: 12px; line-height: 16px; margin-top: 5px; white-space: nowrap">${plural(x[2], x[0] === "payments" ? "payment" : x[0] === "scales" ? "dispute" : x[0] === "support" ? "ticket" : x[0] === "live" ? "class" : "post", x[0] === "live" ? "classes" : undefined)}</span></i>`).join("");
     const pick = oldest
-      ? `<section class="pick" style="background: #3D59E3" aria-label="${esc(oldest.payer)}'s payment"><span class="pt">${ICON("alarm")}</span><div class="p1"><p>Start with the oldest</p><h2>${esc(oldest.payer)}'s payment</h2><p>${kes(oldest.amount)} for ${esc(oldest.what)}, waiting ${plural(hoursSince(oldest.created_at), "hour")}</p></div>
+      ? `<section class="pick" data-nodark style="background: #4361EE" aria-label="${esc(oldest.payer)}'s payment"><span class="pt">${ICON("alarm")}</span><div class="p1"><p>Start with the oldest</p><h2>${esc(oldest.payer)}'s payment</h2><p>${kes(oldest.amount)} for ${esc(oldest.what)}, waiting ${plural(hoursSince(oldest.created_at), "hour")}</p></div>
 <div class="p2"><span class="hb"><span style="font-size: 13px">Everything waiting</span><b>${plural(total, "thing")}</b></span><span style="display: flex; gap: 5px; margin-top: 8px">${bars}</span></div><div class="p3"><span><a href="/admin-payments">Check it now${ICON("arrowRight")}</a></span></div></section>`
-      : `<section class="pick" style="background: #3D59E3" aria-label="Nothing waiting"><span class="pt">${ICON("check")}</span><div class="p1"><p>Nothing to start with</p><h2>${total ? `${plural(total, "thing")} waiting` : "You're all caught up"}</h2><p>New payments, tickets and reports show here</p></div><div class="p2"><span style="display: flex; gap: 5px; margin-top: 8px">${bars}</span></div><div class="p3"><span><a href="/admin_support">Open support${ICON("arrowRight")}</a></span></div></section>`;
+      : `<section class="pick" data-nodark style="background: #4361EE" aria-label="Nothing waiting"><span class="pt">${ICON("check")}</span><div class="p1"><p>Nothing to start with</p><h2>${total ? `${plural(total, "thing")} waiting` : "You're all caught up"}</h2><p>New payments, tickets and reports show here</p></div><div class="p2"><span style="display: flex; gap: 5px; margin-top: 8px">${bars}</span></div><div class="p3"><span><a href="/admin_support">Open support${ICON("arrowRight")}</a></span></div></section>`;
     const quick: [string, string, string, string][] = [["announce", "Announce", "To everyone", "/admin-announcements"], ["planDay", "Plan a day", "Lesson and quiz", "/admin-planner"], ["addFile", "Add a file", `${n0(o.resources.count)} so far`, "/admin_resources"], ["messages", "Message", "One person", "/admin_messages"], ["invite", "Invite admin", `${plural(team.total, "admin")} on the team`, "/admin-settings#team"], ["payDay", "Pay day", payDay(p.next_pay_day), "/admin-payments?tab=payouts"]];
     const days = o.signups.days.slice(-7);
     const per = days.map((_, i) => Object.values(o.signups.series).reduce((t, ser) => t + (ser.slice(-7)[i] || 0), 0));
@@ -154,7 +155,7 @@ ${d.pages > 1 ? `<div class="hb" style="margin-top: 12px"><button type="button" 
 <select class="inp" aria-label="Order" id="auSort">${[["active", "Last active"], ["name", "Name"], ["newest", "Newest"], ["reports", "Most reports"]].map(([k, l]) => `<option value="${k}"${k === st.sort ? " selected" : ""}>${l}</option>`).join("")}</select></div><div id="auTable">${table()}</div>`;
   };
   const load = async (full = false) => { st.d = await api.old<People>(query()); if (full) draw(); else put("auTable", table()); };
-  main.innerHTML = head("Users", "Loading…") + `<p class="mu" aria-live="polite">Loading people…</p>`;
+  main.innerHTML = skeleton("table");
   try { await load(true); } catch (e) { fail(main, e); return; }
   onClick(main, async (a, v) => {
     if (a === "role") { st.role = v; st.page = 1; await load().catch(() => toast("Couldn't load the list.")); }
@@ -226,7 +227,7 @@ ${planRow ? `<div style="margin-top: 12px">${planRow}</div>` : ""}
 <div style="margin-top: 12px; display: flex; gap: 8px">${st.sure === "out" ? sure("out", "Yes, sign them out", "outGo") : `<button type="button" class="bt q" data-a="ask" data-v="out">Sign out everywhere</button>`}</div>
 <p class="mu" style="margin-top: 12px">Deleting an account and changing its type stay on the <a class="tx" href="/admin-users?old=1">full Users page</a>.</p></section></aside></div>`;
   };
-  main.innerHTML = `<a class="bk" href="/admin-users">${ICON("back")}Users</a><p class="mu" aria-live="polite">Loading…</p>`;
+  main.innerHTML = `<a class="bk" href="/admin-users">${ICON("back")}Users</a>${skeleton("profile")}`;
   try { await load(); draw(); } catch (e) { fail(main, e); return; }
   onClick(main, async (a, v) => {
     switch (a) {
@@ -273,7 +274,7 @@ ${list.map((x) => `<tr><td><span class="who"><span class="av" style="width: 36px
 <section class="card " aria-labelledby="pd"><div class="hb"><h2 id="pd">Pay day</h2></div><p><b class="n">${kes(p.owed)}</b></p><p class="mu" style="margin: 4px 0 12px">To ${plural(p.owed_teachers, "teacher")} on ${payDay(p.next_pay_day)}. It grows until the end of the month.</p><a class="bt q" href="/admin-payments?tab=payouts">See who gets paid</a></section></div>`;
     setCount("payments", m.summary.pending);
   };
-  main.innerHTML = head("Payments", "Loading…") + `<p class="mu" aria-live="polite">Loading payments…</p>`;
+  main.innerHTML = skeleton("split");
   try { [m, p] = await loadMoney(); draw(); } catch (e) { fail(main, e); return; }
   const decide = async (k: string, action: "confirm" | "reject") => {
     const [kind, id] = k.split(":");
@@ -323,7 +324,7 @@ ${d.tickets.length ? "" : `<p class="mu" style="padding: 14px 0 0">${st.q || st.
 <div class="fbar"><label class="fld">${ICON("search")}<input type="search" id="asQ" aria-label="Search tickets" placeholder="Words, name or ticket number" value="${esc(st.q)}"></label><select class="inp" aria-label="Priority" id="asPri">${[["", "Any priority"], ["urgent", "Urgent"], ["high", "High"], ["normal", "Normal"], ["low", "Low"]].map(([key, l]) => `<option value="${key}"${key === st.pri ? " selected" : ""}>${l}</option>`).join("")}</select></div><div id="asRows">${rows()}</div>`;
     setCount("support", d.counts.needs);
   };
-  main.innerHTML = head("Support", "Loading…") + `<p class="mu" aria-live="polite">Loading tickets…</p>`;
+  main.innerHTML = skeleton("table");
   try { await load(); draw(); } catch (e) { fail(main, e); return; }
   onClick(main, async (a, v) => { if (a === "tab") { st.tab = v; await load().catch(() => toast("Couldn't load tickets.")); draw(); } });
   main.addEventListener("change", async (ev) => { const el = ev.target as HTMLSelectElement; if (el.id === "asPri") { st.pri = el.value; await load().catch(() => {}); put("asRows", rows()); } });

@@ -257,3 +257,109 @@ main>.tbs,main>.kpi,main>.ph{flex:none}
 .esg-tile.speaking{border-color:#6F86F0!important;box-shadow:none!important}
 .esg-av,.esc-av{background:#36428A!important;color:#fff!important}
 .esc-pill,.esg-pill,.esg-count{background:rgba(255,255,255,.12)!important;border-radius:8px!important}
+
+/* ---- learner dashboard (Dec 2026): strip, four numbers, two rows of three cards, recent activity across ---- */
+.ldg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.ldg .card{padding:16px 18px;min-height:0;overflow:visible}
+.ldg .card>.hb:first-child h2,.ldact>.hb:first-child h2{font-size:15px}
+.ldact{margin-top:16px;padding:16px 18px}
+/* quick actions: six even tiles, two across, label and what it shows */
+.ldg .qk{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr);gap:10px;margin-top:14px}
+.ldg .qa{padding:10px 6px;gap:1px}
+.ldg .qa svg{margin-bottom:4px;width:19px;height:19px}
+.ldg .qa b{font-size:13.5px;line-height:18px;font-weight:600}
+.ldg .qa .mu{display:block;font-size:12.5px;line-height:16px}
+/* my courses: five rows the same height, the same gap between them, numbers on one line */
+.ldg .crs{margin:12px -8px 0;flex:none;display:flex;flex-direction:column;justify-content:flex-start;gap:6px}
+.ldg .crs button{padding:7px 8px;gap:12px}
+.ldg .crs .tile{width:34px;height:34px;border-radius:9px}
+.ldg .crs .tile svg{width:18px;height:18px}
+.ldg .crs .hb{gap:8px;align-items:baseline}
+.ldg .crs .hb b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ldg .crs .hb .mu{white-space:nowrap;flex:none;font-size:12.5px}
+.ldg .crs .bar{display:block;margin-top:7px;height:5px}
+/* academic strength: tall bars, best first */
+.ldg #ldStrength .cols{flex:1;min-height:150px;margin-top:14px;gap:10px}
+.ldg #ldStrength .cols .mu{font-size:12px;white-space:nowrap}
+.ldg #ldStrength .asl{margin-top:10px;font-size:12px}
+/* goals and points sit at the top of their cards */
+.ldg .gll{flex:none;justify-content:flex-start}
+.ldg .gll:has(li:nth-child(3)){flex:none;justify-content:flex-start}
+.ldg .gll li{padding:10px 0}
+.ldg .rk{flex:none;justify-content:flex-start;gap:2px;margin:8px -8px 12px}
+.ldg .rk li{padding:6px 8px}
+.ldg .ms{margin-top:auto;padding-top:12px}
+/* recent activity: three across, two down */
+.act3,.act3sk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 28px;margin-top:14px}
+.ldact .act li{padding:0;gap:12px}
+.ldact .act i{width:34px;height:34px;border-radius:9px}
+.ldact .act b{font-size:14px;font-weight:600}
+.ldact .act .ep{font-size:12.5px;color:#0F7A60;font-weight:650;flex:none}
+@media(max-width:999px){.ldg{grid-template-columns:repeat(2,minmax(0,1fr))}.act3,.act3sk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1000px) and (max-width:1180px){#ldStats.g3.four{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}#ldStats .st{flex-direction:row;align-items:center;padding:12px;gap:9px}#ldStats .st>.mu{display:none}#ldStats .st>.bar{display:none}.ldg{gap:14px}.ldg .card{padding:14px}}
+@media(max-width:760px){.ldg{grid-template-columns:minmax(0,1fr)}.act3,.act3sk{grid-template-columns:minmax(0,1fr)}}
+/* the dashboard is longer than one screen now: the page scrolls, the side menu stays put */
+#ldApp,#ldApp[data-new=true]{height:auto;min-height:100vh}
+@media(min-width:1181px){#ldApp main{flex:none;display:block;padding:18px 28px 28px}#ldApp .side{position:sticky;top:0;height:100vh;align-self:flex-start}#ldApp .pick{padding:14px 18px;margin-bottom:16px}#ldApp .g3.four{gap:16px}#ldApp .st{padding:14px 18px}#ldApp .hey{margin-bottom:14px}}
+#ldStats .st>div{min-width:0}
+#ldStats .st h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ldStats .st>.mu{font-size:12.5px;line-height:17px;flex:none}
+#ldStats .st>.bar{flex:0 0 22%!important}
+@media(min-width:761px){#ldApp #ldStats .st{padding:14px 14px;gap:10px}#ldStats .st .tile{width:36px;height:36px}#ldStats .st h2{font-size:13px;overflow:visible;text-overflow:clip}#ldStats .st>.mu{font-size:12px;line-height:16px}#ldStats .st>.bar{flex:0 0 18%!important}}
+
+/* ---- learner profile (Dec 2026): header, five numbers, tabs ---- */
+.lp .lph{flex-direction:row;align-items:center;gap:22px;padding:22px 24px;margin-bottom:16px;position:relative;overflow:hidden}
+.lp .lph::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:#4361EE}
+.lpav{position:relative;flex:none}
+.lpav .av,.lpav img{width:92px!important;height:92px!important;font-size:30px}
+.lplv{position:absolute;right:-4px;bottom:-2px;min-width:28px;height:28px;padding:0 6px;box-sizing:border-box;border-radius:14px;background:#4361EE;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff}
+.lpw{flex:1;min-width:0}
+.lpw h1{font-size:24px;line-height:30px;letter-spacing:-.015em}
+.lpw>.mu{margin-top:2px}
+.lpbio{display:block;margin-top:8px;max-width:640px;line-height:21px}
+a.lpbio{display:inline-flex;align-items:center;gap:6px}
+.lpcs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.lpc{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:14px;background:#F3F5FE;color:#3F475E;font-size:13px}
+.lpc b{color:#191E33}
+.lpc svg{color:#4361EE}
+.lpa{display:flex;gap:8px;flex-wrap:wrap;align-self:flex-start}
+.lpst{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.lps{flex-direction:row;align-items:flex-start;gap:12px;padding:14px 16px}
+.lps .tile{width:38px;height:38px;border-radius:10px}
+.lps>div{min-width:0;display:flex;flex-direction:column}
+.lps>div>.mu:first-child{font-size:13px}
+.lps b{font-size:22px;line-height:28px;font-weight:650;letter-spacing:-.01em}
+.lps .bar{margin-top:6px}
+.lpl{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:#5A6278}
+.lp .sm{font-size:12.5px;line-height:17px}
+.lp .tbs{margin-bottom:16px}
+.lpcr{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.lpcr li{display:flex;align-items:center;gap:12px;padding:8px 0}
+.lpcr li+li{border-top:1px solid #EEF0F6}
+.lpcr .gr{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.lpcr .hb b{font-weight:600}
+.lpcr .pc{font-weight:650}
+.lpcr .tile{width:36px;height:36px;border-radius:9px}
+.lptg{position:relative}
+.lptg u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#191E33;opacity:.55;border-radius:1px}
+.lpbs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:12px}
+.lpbs.all{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.lpb{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:10px 4px;border-radius:11px;background:#F7F8FB}
+.lpb b{font-size:12.5px;line-height:16px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lpg{display:flex;flex-direction:column;margin-top:6px}
+.lpg li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0}
+.lpg li+li{border-top:1px solid #EEF0F6}
+.lpdc{display:flex;align-items:center;gap:12px;margin-top:10px}
+.lpde{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.lprk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.lprk div{padding:14px;border-radius:11px;background:#F7F8FB;display:flex;flex-direction:column}
+.lprk b{font-size:22px;line-height:28px;font-weight:650}
+.lppath{display:flex;flex-direction:column;margin-top:10px}
+.lppath li{position:relative;display:flex;flex-direction:column;padding:0 0 16px 26px}
+.lppath li i{position:absolute;left:4px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #8D96AE;background:#fff;box-sizing:border-box}
+.lppath li:not(:last-child)::before{content:"";position:absolute;left:8px;top:16px;bottom:0;width:2px;background:#E3E6EE}
+.lppath li.on i{border-color:#4361EE;background:#4361EE}
+@media(max-width:1180px){.lpst{grid-template-columns:repeat(3,minmax(0,1fr))}.lpbs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.lp .lph{flex-direction:column;align-items:flex-start;padding:20px}.lpst{grid-template-columns:repeat(2,minmax(0,1fr))}.lprk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lpav .av{margin:0!important}
+.pg .lp .lph,.pg .lp .lps{display:flex}

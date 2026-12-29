@@ -7,6 +7,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Sheet } from '@/components/settings/kit';
 import { font, palette, radii } from '@/constants/theme';
 import { kindOf, plural, reportText, thousands, type DashChild } from '@/lib/parent';
+import { CountText } from '@/components/motion';
 
 /** A child's badge picture or initials. */
 export function Kid({ c, size = 44 }: { c: { id: number; photo_url?: string | null; avatar_url?: string | null; initials?: string; first_name?: string; full_name?: string; name?: string }; size?: number }) {
@@ -85,7 +86,7 @@ export function Stat({ value, label, hidden, hiddenWord = 'Hidden' }: { value: s
           <Text style={styles.statHidden} numberOfLines={1}>{hiddenWord}</Text>
         </View>
       ) : (
-        <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+        <CountText style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit text={value} />
       )}
       <Text style={styles.statLabel} numberOfLines={1}>{label}</Text>
     </View>

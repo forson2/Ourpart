@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SvgUri } from 'react-native-svg';
 import { ApiError } from '@eschool/shared';
@@ -18,6 +18,7 @@ import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { LESSON_MAX, LESSON_MIN, listOf, money, type Profile } from '@/lib/teacher';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 type Tab = 'overview' | 'badges' | 'rankings' | 'reviews';
 type Overview = {
@@ -100,7 +101,7 @@ export default function TeacherProfile({ tab: asTab }: { tab?: boolean } = {}) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={palette.blue} />}
       >
-        {!ov && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!ov && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>
@@ -571,7 +572,7 @@ function EditBody({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
       setBusy(false);
     }
   };
-  if (!p) return error ? <Text style={styles.errorText}>{error}</Text> : <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!p) return error ? <Text style={styles.errorText}>{error}</Text> : <SkeletonRows rows={3} />;
   const grades = [...new Set([...GRADES, ...v.levels])];
   return (
     <ScrollView style={{ maxHeight: 560 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>

@@ -10,6 +10,7 @@ import { timeAgo } from '@/lib/resources';
 import { CAT_LABEL } from '@/lib/strategies';
 import { Tap } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Tip = { id: number; user_id: number; text: string; tag: string; date: string | null; author: string; anonymous: boolean; likes: number; liked_by_current_user: boolean; reported_by_me?: boolean };
 type Feed = { opinions: Tip[]; has_more: boolean; counts: Record<string, number>; total: number; can_moderate: boolean };
@@ -182,7 +183,7 @@ export function Tips({ hub }: { hub: Hub }) {
             <Text style={type.small}>Check your connection.</Text>
           </View>
         ) : (
-          <ActivityIndicator color={palette.blue} style={{ marginTop: 20 }} />
+          <SkeletonScreen />
         )
       ) : !feed.opinions.length ? (
         <View style={styles.empty}>

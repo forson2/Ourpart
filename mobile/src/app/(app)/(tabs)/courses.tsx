@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
 
 import { ACTIVITIES, activity, shortDate, WHO, type LogEntry, type Muddy, type Who } from '@/lib/activities';
-import { ActivityIndicator, FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,7 +21,8 @@ import { useCourseList } from '@/lib/use-courses';
 import { FillBar, Tap, PopIn } from '@/components/motion';
 import { Tag as KitTag } from '@/components/kit';
 import { useFabRoom } from '@/components/shell/Notes';
-import { bgc, fgc } from '@/lib/appearance';
+import { bgc, fgc, STRIP } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Sort = 'newest' | 'oldest' | 'name' | 'progress';
 const SORTS: { value: Sort; label: string }[] = [
@@ -170,7 +171,7 @@ export default function Courses() {
           <PillButton label="Try again" tone="soft" onPress={reload} />
         </View>
       ) : !list || !state ? (
-        <ActivityIndicator color={palette.blue} style={{ marginTop: 48 }} />
+        <SkeletonScreen />
       ) : (
         <FlatList
           data={tab === 'browse' || tab === 'quizzes' ? shown : []}
@@ -457,7 +458,7 @@ function ResumeCard({ e, c }: { e: Enrollment; c: CourseSummary }) {
       </View>
       <View style={styles.resumeBtn}>
         <Text style={styles.resumeBtnText}>Continue</Text>
-        <Icon name="arrowRight" size={18} color={palette.ink} stroke={2.2} />
+        <Icon name="arrowRight" size={18} color={STRIP.ink} stroke={2.2} />
       </View>
     </Tap>
   );
@@ -567,8 +568,8 @@ const styles = StyleSheet.create({
   resumeOver: { fontFamily: font.textSemi, fontSize: 13, color: 'rgba(255,255,255,0.75)' },
   resumeTitle: { fontFamily: font.display, fontSize: 24, lineHeight: 29, letterSpacing: -0.3, color: '#fff', marginTop: 3 },
   resumeSub: { fontFamily: font.textMedium, fontSize: 13.5, color: 'rgba(255,255,255,0.78)', marginTop: 2 },
-  resumeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, backgroundColor: '#fff' },
-  resumeBtnText: { fontFamily: font.textBold, fontSize: 15.5, color: palette.ink },
+  resumeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12, backgroundColor: STRIP.btn },
+  resumeBtnText: { fontFamily: font.textBold, fontSize: 15.5, color: STRIP.ink },
   mine: {
     flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, backgroundColor: palette.surface, borderRadius: 16,
     borderWidth: 1, borderColor: 'transparent',

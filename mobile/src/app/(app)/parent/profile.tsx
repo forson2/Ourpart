@@ -1,12 +1,13 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ApiError } from '@eschool/shared';
 
 import { tap } from '@/components/auth/Buttons';
 import { FormField, Group, Pill, SaveBar, SettingsPage, useToast } from '@/components/settings/kit';
 import { font, palette, radii, statusBar } from '@/constants/theme';
 import { useSession } from '@/lib/session';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type D = Record<'firstname' | 'lastname' | 'email' | 'phone' | 'gender' | 'bio' | 'country' | 'city' | 'address' | 'timezone', string>;
 const PERSONAL = ['firstname', 'lastname', 'phone', 'gender', 'bio'] as const;
@@ -80,7 +81,7 @@ export default function ParentProfile() {
         footer={<SaveBar visible={changed.length > 0} busy={busy} onSave={() => void save()} onDiscard={() => { setV(saved); setErrors({}); toast.show('Changes discarded.'); }} />}
       >
         {!v ? (
-          error ? <Text style={styles.err}>{error}</Text> : <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} />
+          error ? <Text style={styles.err}>{error}</Text> : <SkeletonScreen />
         ) : (
           <>
             <Group title="Personal details" footer={teacher ? 'Your name is shown on your profile, your resources, your live classes and in messages.' : "Your name is shown to your children's teachers and on goals you set."}>

@@ -44,24 +44,67 @@ def main():
             r = pg.goto(f"{WEB}/{page}", wait_until="networkidle")
             assert r and r.status == 200 and pg.url.split("#")[0].endswith("/" + page), (page, r and r.status, pg.url)
             expect(pg.get_by_text("Learning planner").first).to_be_visible()
-            if page in ("admin-dashboard", "admin-users", "admin-payments", "admin_support"):  # the new design: the account sits in the top bar
-                expect(pg.get_by_role("button", name="Wanjiku's account")).to_be_visible()
-            else:
-                expect(pg.get_by_text("Signed in as").first).to_be_attached()
+            # every admin page is the new design now: the account sits in the top bar
+            expect(pg.get_by_role("button", name="Wanjiku's account")).to_be_visible()
+            expect(pg.locator("main h1").first).to_be_visible(timeout=15000)
         assert not errs, errs
         print("every admin page: ok")
 
         # ---- an announcement to learners
         pg.goto(WEB + "/admin-announcements", wait_until="networkidle")
-        pg.locator('#nAud [data-a="student"]').click()
-        pg.fill("#nTitle", f"Exams week {st}")
-        pg.fill("#nMsg", "Revision classes every evening this week.")
-        pg.click("#nSend")
-        pg.locator("#nConfirm [data-yes]").click()
-        expect(pg.locator("#nList")).to_contain_text(f"Exams week {st}", timeout=15000)
+        pg.get_by_role("link", name="Write an announcement").last.click()
+        expect(pg.get_by_role("heading", name="New announcement")).to_be_visible(timeout=15000)
+        pg.get_by_role("button", name="Learners (").click()
+        pg.fill("#anTitle", f"Exams week {st}")
+        pg.fill("#anMsg", "Revision classes every evening this week.")
+        expect(pg.locator("#anPT")).to_have_text(f"Exams week {st}")
+        pg.get_by_role("button", name="Review it").click()
+        pg.get_by_role("button", name="Send it").click()
+        card = pg.get_by_role("region", name=f"Exams week {st}")
+        expect(card).to_be_visible(timeout=15000)
         notes = kid.get(WEB + "/api/notifications", headers=H).json()
         assert any(n["title"] == f"Exams week {st}" for n in notes), notes[:3]
-        print("announcement: ok")
+        card.get_by_role("button", name="Withdraw").click()
+        card.get_by_role("button", name="Yes, withdraw").click()
+        expect(card).to_contain_text("Withdrawn", timeout=15000)
+        print("announcement, and withdrawing it with a second tap: ok")
+
+        # ---- Learning planner: plan a day with a question written here
+        pg.goto(WEB + "/admin-planner", wait_until="networkidle")
+        pg.get_by_role("button", name="Plan a day").click()
+        expect(pg.get_by_role("heading", name="Questions admins wrote")).to_be_visible(timeout=15000)
+        pg.get_by_role("button", name="Write one").click()
+        pg.fill("#pqQ", f"What is 7 x 8? {st}")
+        for i, a in enumerate(["56", "54", "48", "64"]):
+            pg.locator(f'[data-opt="{i}"]').fill(a)
+        pg.get_by_role("button", name="Save question").click()
+        expect(pg.get_by_text(f"What is 7 x 8? {st}").first).to_be_visible(timeout=10000)
+        pg.get_by_role("button", name="Save as draft").click()
+        expect(pg.get_by_role("status")).to_contain_text("draft", timeout=15000)
+        pg.get_by_role("button", name="Reminders").click()
+        expect(pg.get_by_role("heading", name="Daily quiz reminders")).to_be_visible()
+        print("planner: ok")
+
+        # ---- Reviews, Resources, Live classes, Activity log, Settings, Messages
+        pg.goto(WEB + "/admin-reviews", wait_until="networkidle")
+        pg.get_by_role("button", name="Harsh words list").click()
+        expect(pg.get_by_role("heading", name="Harsh words list")).to_be_visible(timeout=10000)
+        pg.goto(WEB + "/admin_resources", wait_until="networkidle")
+        pg.get_by_role("button", name="Add a resource").click()
+        expect(pg.get_by_label("File")).to_be_visible()
+        pg.goto(WEB + "/admin-live", wait_until="networkidle")
+        expect(pg.get_by_role("heading", name="Needs review").first).to_be_visible(timeout=15000)
+        pg.goto(WEB + "/admin-activity", wait_until="networkidle")
+        expect(pg.get_by_role("table")).to_contain_text("Sent announcement", timeout=15000)
+        pg.goto(WEB + "/admin-settings", wait_until="networkidle")
+        pg.get_by_label("Phone").fill("0712345678")
+        pg.get_by_role("button", name="Save details").click()
+        expect(pg.get_by_role("status")).to_contain_text("Details saved", timeout=10000)
+        pg.goto(WEB + "/admin-settings#team", wait_until="networkidle")
+        expect(pg.get_by_role("heading", name="Admin team")).to_be_visible(timeout=10000)
+        pg.goto(WEB + "/admin_messages", wait_until="networkidle")
+        expect(pg.get_by_role("heading", name="Messages")).to_be_visible(timeout=10000)
+        print("reviews, resources, live, activity, settings, messages: ok")
 
         # ---- a support ticket: found in the new Support list, answered on the ticket page
         pg.goto(WEB + "/admin_support", wait_until="networkidle")

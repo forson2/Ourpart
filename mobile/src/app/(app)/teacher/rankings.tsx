@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -13,6 +13,7 @@ import { BadgeCard, LegendCard, type Badge, type Legend, type Level, type Tier }
 import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Row = {
   id: number; name: string; initials: string; avatar_url?: string | null; is_me: boolean; rank: number; score: number; level: Level;
@@ -73,7 +74,7 @@ export default function TeacherRankings() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); setSubject(''); await load(''); setRefreshing(false); }} tintColor={palette.blue} />}
       >
-        {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!d && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>

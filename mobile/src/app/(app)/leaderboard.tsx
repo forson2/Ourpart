@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   monthName: { ...type.hero },
   ends: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, height: 24, borderRadius: 6, backgroundColor: palette.butter },
   endsText: { fontFamily: font.textSemi, fontSize: 12, color: fgc('#7A4B00') },
-  podiumBand: { marginHorizontal: -24, marginTop: 24, paddingHorizontal: 24, paddingTop: 32, backgroundColor: isDark ? '#0A0D1C' : '#14193B' },
+  podiumBand: { marginHorizontal: -24, marginTop: 24, paddingHorizontal: 24, paddingTop: 32, backgroundColor: isDark ? '#0B0B0E' : '#14193B' },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   podiumCol: { flex: 1, alignItems: 'center' },
   podiumName: { fontFamily: font.textSemi, fontSize: 14, lineHeight: 20, color: '#FFFFFF', marginTop: 8, maxWidth: '100%' },

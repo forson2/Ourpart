@@ -14,6 +14,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Splash } from '@/components/Splash';
+import { ConfettiHost } from '@/components/motion';
 import { IntroProvider } from '@/lib/intro';
 import { SessionProvider, useSession } from '@/lib/session';
 
@@ -52,6 +53,7 @@ export default function RootLayout() {
       <IntroProvider>
         <View style={{ flex: 1, backgroundColor: brandBlue }}>
           {fontsReady ? <RootNavigator /> : null}
+          <ConfettiHost />
         </View>
       </IntroProvider>
     </SessionProvider>

@@ -4,5 +4,5 @@
     "skipLibCheck": true, "baseUrl": ".",
     "paths": { "@/*": ["../../mobile/src/*"], "@eschool/shared": ["../../packages/shared/src/index.ts"] }
   },
-  "include": ["*.ts"]
+  "include": ["*.ts", "../src/lib/skeleton.ts"]
 }

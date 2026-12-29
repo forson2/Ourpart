@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { ApiError } from '@eschool/shared';
 
@@ -15,6 +15,7 @@ import { addDays, longDay } from '@/lib/schedule';
 import { useSession } from '@/lib/session';
 import { dayKey } from '@/lib/teacher';
 import { bgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Cls = {
   id: number; title: string; subject: string; grade: string; start: string; durationMin: number; mode: string; state?: string;
@@ -147,7 +148,7 @@ export default function TeacherLive() {
           <Text style={styles.nowText}>{liveNow ? 'Back to your live class' : 'Go live now'}</Text>
         </Pressable>
 
-        {!classes && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : null}
+        {!classes && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>

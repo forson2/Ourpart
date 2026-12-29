@@ -374,7 +374,7 @@ function SumRow({ label, value, color, bold }: { label: string; value: string; c
 const styles = StyleSheet.create({
   small: { fontFamily: font.textMedium, fontSize: 12.5, color: palette.inkMuted, lineHeight: 17 },
   // the navy balance card (a key moment)
-  hero: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#232B52' : '#14193B', overflow: 'hidden' },
+  hero: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#16161B' : '#14193B', overflow: 'hidden' },
   heroMark: { position: 'absolute', width: 150, height: 150, borderRadius: 20, right: -50, top: -80, backgroundColor: '#4361EE', opacity: 0.9, transform: [{ rotate: '45deg' }] },
   kicker: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#C3CAEB' },
   balance: { fontFamily: font.display, fontSize: 48, lineHeight: 56, color: '#FFFFFF', marginTop: 4 },

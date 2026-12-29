@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { PillButton, Surface } from '@/components/home/parts';
@@ -10,6 +10,7 @@ import { Tile } from '@/components/parent/parts';
 import { FormField, Group, SettingsPage, useToast } from '@/components/settings/kit';
 import { font, palette, statusBar, type } from '@/constants/theme';
 import { useSession } from '@/lib/session';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Month = { month: string; lessons?: number; net: number; reference?: string };
 type Payout = {
@@ -77,7 +78,7 @@ export default function Earnings() {
       <StatusBar style={statusBar} />
       <SettingsPage title="Earnings" refreshing={false} onRefresh={() => void load()}>
         {!d ? (
-          error ? <Text style={styles.err}>{error}</Text> : <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} />
+          error ? <Text style={styles.err}>{error}</Text> : <SkeletonScreen />
         ) : (
           <Animated.View entering={FadeInDown.springify().dampingRatio(1)}>
             <Text style={styles.lead}>Money for the private lessons you teach. Eschool keeps a small share and sends the rest to you once a month.</Text>

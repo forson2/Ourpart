@@ -2,7 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tap } from '@/components/auth/Buttons';
@@ -14,6 +14,7 @@ import { useSession } from '@/lib/session';
 import { Tap, PopIn } from '@/components/motion';
 import { useFabRoom } from '@/components/shell/Notes';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Plan = { key: string; name: string; tagline: string; features: string[]; missing?: string[]; ads?: boolean; prices?: { days: number; amount: number }[] };
 type Options = {
@@ -110,7 +111,7 @@ export default function PlansScreen() {
         ) : null}
 
         {!d || !o || !c ? (
-          error ? <Text style={type.small}>{error}</Text> : <ActivityIndicator color={palette.blue} style={{ marginTop: 20 }} />
+          error ? <Text style={type.small}>{error}</Text> : <SkeletonScreen />
         ) : (
           <>
             {[o.free_plan, ...o.plans].filter(Boolean).map((p) => {

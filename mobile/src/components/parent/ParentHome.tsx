@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@eschool/shared';
@@ -33,8 +33,9 @@ import {
   type GoalsData,
 } from '@/lib/parent';
 import { useSession } from '@/lib/session';
-import { Tap } from '@/components/motion';
+import { Rise, Tap } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 const go = (to: string) => {
   tap('light');
@@ -150,7 +151,7 @@ export function ParentHome() {
         </Animated.View>
 
         <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }, sheet]}>
-          {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+          {!d && !error ? <SkeletonScreen /> : null}
           {error ? (
             <View style={styles.errorBox} accessibilityRole="alert">
               <Text style={styles.errorText}>{error}</Text>
@@ -170,14 +171,14 @@ export function ParentHome() {
                 </Pressable>
               ) : null}
 
-              <GoalsCard goals={goals} />
-              <QuickAccess />
-              <Progress d={d} />
-              <Attention d={d} />
-              <RecentActivity d={d} />
-              <Children d={d} onReport={setReport} />
-              <Calendar d={d} />
-              <FamilyBoard d={d} />
+              <Rise index={0}><GoalsCard goals={goals} /></Rise>
+              <Rise index={1}><QuickAccess /></Rise>
+              <Rise index={2}><Progress d={d} /></Rise>
+              <Rise index={3}><Attention d={d} /></Rise>
+              <Rise index={4}><RecentActivity d={d} /></Rise>
+              <Rise index={5}><Children d={d} onReport={setReport} /></Rise>
+              <Rise index={6}><Calendar d={d} /></Rise>
+              <Rise index={7}><FamilyBoard d={d} /></Rise>
             </>
           ) : null}
         </Animated.View>
@@ -267,7 +268,7 @@ function GoalsCard({ goals }: { goals: GoalsData | null | 'error' }) {
       <SectionTitle title="Goals & rewards" action="All goals" onAction={() => go('/goals')} />
       <Surface>
         {goals === null ? (
-          <ActivityIndicator color={palette.blue} style={{ margin: 18 }} />
+          <SkeletonRows rows={3} />
         ) : goals === 'error' ? (
           <Empty icon="alert" text="Couldn't load goals." />
         ) : !goals.children.length ? (

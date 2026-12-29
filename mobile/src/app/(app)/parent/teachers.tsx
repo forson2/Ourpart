@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { tap } from '@/components/auth/Buttons';
 import { Bar, IconBadge, PillButton, Surface } from '@/components/home/parts';
@@ -15,6 +15,7 @@ import { useSession } from '@/lib/session';
 
 import { About, End, PanelHead, PanelModal, Pay, type Engagement as BaseEng, type PayOptions, type TeacherCard } from '../teachers';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 type Teacher = TeacherCard & { rating_avg: number; rating_count: number; live_classes: number; has_profile?: boolean };
 type Child = { id: number; name: string; first_name: string; grade?: string; avatar_url?: string | null; subjects: { name: string; progress: number }[] };
@@ -223,7 +224,7 @@ export default function ParentTeachers() {
             );
           })}
         </ScrollView>
-        {!teachers && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : null}
+        {!teachers && !error ? <SkeletonScreen /> : null}
         {error ? <Text style={[type.small, { color: palette.danger, marginTop: 12 }]}>{error}</Text> : null}
 
         {teachers && tab === 'find' ? (
@@ -1006,7 +1007,7 @@ function Log({ e, onClose }: { e: Eng; onClose: () => void }) {
       <PanelHead title="Messages and calls" sub={`${e.teacher.name} and ${e.child.first_name}`} onClose={onClose} />
       <Chips value={f} onChange={setF} items={[['all', 'All'], ['message', 'Messages'], ['call', 'Calls']]} />
       {!items ? (
-        <ActivityIndicator color={palette.blue} />
+        <SkeletonRows rows={4} />
       ) : list.length ? (
         list.map((x, i) => {
           const who = x.from === 'teacher' ? e.teacher.name : e.child.first_name;

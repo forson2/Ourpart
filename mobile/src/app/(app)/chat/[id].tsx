@@ -1,4 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +23,8 @@ import { useCalls } from '@/lib/calls';
 import { useSession } from '@/lib/session';
 import { Tap, PopIn } from '@/components/motion';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonRows } from '@/components/Skeleton';
+import { ChatAudio, ChatPhoto, RecordingBar, Uploading, useVoiceNote } from '@/components/chat/ChatMedia';
 
 type Row = { kind: 'msg'; m: ChatMessage; first: boolean; last: boolean } | { kind: 'day'; label: string; key: string };
 
@@ -40,8 +43,12 @@ export default function Chat() {
   const [note, setNote] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const [ups, setUps] = useState<{ key: number; name: string; p: number; failed?: boolean; f: { uri: string; name: string; mimeType?: string; file?: Blob } }[]>([]);
+  const [token, setToken] = useState<string | null>(null);
   const lastId = useRef(0);
+  useEffect(() => { void freshToken().then(setToken).catch(() => {}); }, [freshToken]);
 
   const loadInfo = useCallback(() => chatUser(api, other).then(setInfo).catch(() => setNote('Couldn’t load this chat.')), [api, other]);
 
@@ -123,23 +130,55 @@ export default function Chat() {
     setText(m.text);
   };
 
-  const attach = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
-    if (r.canceled || !r.assets?.[0]) return;
-    const a = r.assets[0];
-    if (a.size && a.size > 10 * 1024 * 1024) return setNote('That file is bigger than 10 MB.');
-    setBusy(true);
+  /** Sends one file with a progress bar; a failed one stays with Try again. */
+  const upload = async (f: { uri: string; name: string; mimeType?: string; file?: Blob }, key = Date.now() + Math.random()) => {
+    setUps((cur) => [...cur.filter((u) => u.key !== key), { key, name: f.name, p: 0, f }]);
     try {
-      const m = await sendFile(await freshToken(), other, { uri: a.uri, name: a.name, mimeType: a.mimeType, file: (a as { file?: Blob }).file });
+      const m = await sendFile(await freshToken(), other, f, (p) => setUps((cur) => cur.map((u) => (u.key === key ? { ...u, p } : u))));
       lastId.current = Math.max(lastId.current, m.id);
       setMsgs((cur) => [...(cur ?? []).filter((x) => x.id !== m.id), m]);
+      setUps((cur) => cur.filter((u) => u.key !== key));
       tap('success');
     } catch (e) {
+      setUps((cur) => cur.map((u) => (u.key === key ? { ...u, failed: true } : u)));
       setNote(e instanceof Error ? e.message : 'The file could not be sent.');
-    } finally {
-      setBusy(false);
     }
   };
+  const tooBig = (size: number | undefined | null, mime?: string | null) => {
+    const max = (mime || '').startsWith('video/') ? 25 : 10;
+    if (size && size > max * 1024 * 1024) { setNote(`That file is bigger than ${max} MB.`); return true; }
+    return false;
+  };
+  const pickDocs = async () => {
+    setPicker(false);
+    const r = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true });
+    if (r.canceled || !r.assets?.length) return;
+    for (const a of r.assets.slice(0, 10)) {
+      if (tooBig(a.size, a.mimeType)) continue;
+      void upload({ uri: a.uri, name: a.name, mimeType: a.mimeType, file: (a as { file?: Blob }).file });
+    }
+  };
+  const pickMedia = async (camera: boolean) => {
+    setPicker(false);
+    try {
+      const perm = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return setNote(camera ? 'Eschool needs the camera to take a photo. Allow it in Settings.' : 'Eschool needs your photos to send one. Allow it in Settings.');
+      const opts: ImagePicker.ImagePickerOptions = { mediaTypes: camera ? ['images'] : ['images', 'videos'], quality: 0.8, allowsMultipleSelection: !camera, selectionLimit: 10, videoMaxDuration: 120 };
+      const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+      if (r.canceled || !r.assets?.length) return;
+      for (const a of r.assets) {
+        const video = a.type === 'video';
+        const mime = a.mimeType || (video ? 'video/mp4' : 'image/jpeg');
+        if (tooBig(a.fileSize, mime)) continue;
+        const ext = (a.fileName?.split('.').pop() || mime.split('/')[1] || 'jpg').replace('jpeg', 'jpg').replace('quicktime', 'mov');
+        const name = a.fileName && /\.[a-z0-9]+$/i.test(a.fileName) ? a.fileName : `${video ? 'video' : 'photo'}-${Date.now()}.${ext}`;
+        void upload({ uri: a.uri, name, mimeType: mime, file: (a as { file?: Blob }).file });
+      }
+    } catch {
+      setNote('The photo could not be opened.');
+    }
+  };
+  const voice = useVoiceNote((f) => void upload(f), (m) => setNote(m));
 
   const toggle = async (what: 'mute' | 'block') => {
     setMenu(false);
@@ -211,7 +250,7 @@ export default function Chat() {
       {user?.role === 'admin' ? <AdminPersonStrip id={other} /> : null}
 
       {!msgs ? (
-        <ActivityIndicator color={palette.blue} style={{ marginTop: 60, flex: 1 }} />
+        <SkeletonRows rows={6} style={{ flex: 1, paddingHorizontal: 20, marginTop: 16 }} />
       ) : (
         <FlatList
           inverted
@@ -228,6 +267,11 @@ export default function Chat() {
               </View>
             )
           }
+          ListHeaderComponent={ups.length ? (
+            <View>{ups.map((u) => (
+              <Uploading key={u.key} name={u.name} p={u.p} failed={u.failed} onRetry={() => void upload(u.f, u.key)} onDrop={() => setUps((cur) => cur.filter((x) => x.key !== u.key))} />
+            ))}</View>
+          ) : undefined}
           renderItem={({ item, index }) =>
             item.kind === 'day' ? (
               <View style={styles.day}>
@@ -236,6 +280,7 @@ export default function Chat() {
             ) : (
               <Bubble
                 r={item}
+                token={token}
                 mine={item.m.sender_id === me}
                 animate={index === 0 && !reduce}
                 onRetry={() => retry(item.m)}
@@ -267,8 +312,11 @@ export default function Chat() {
       ) : (
         <>
         {user?.role === 'admin' ? <SavedReplies onPick={(t) => setText((cur) => (cur.trim() ? `${cur.trim()} ${t}` : t))} /> : null}
+        {voice.on ? (
+          <RecordingBar secs={voice.secs} bottom={insets.bottom} onCancel={() => void voice.stop(false)} onSend={() => void voice.stop(true)} />
+        ) : (
         <View style={[styles.compose, { paddingBottom: insets.bottom + 10 }]}>
-          <Pressable onPress={attach} disabled={busy || !canSend} hitSlop={6} accessibilityRole="button" accessibilityLabel="Send a file" style={styles.attach}>
+          <Pressable onPress={() => setPicker(true)} disabled={busy || !canSend} hitSlop={6} accessibilityRole="button" accessibilityLabel="Send a photo, video or file" style={styles.attach}>
             {busy ? <ActivityIndicator size="small" color={palette.inkMuted} /> : <Icon name="paperclip" size={21} color={palette.inkSoft} stroke={2} />}
           </Pressable>
           <TextInput
@@ -281,18 +329,37 @@ export default function Chat() {
             style={styles.input}
             accessibilityLabel="Message"
           />
-          <Tap scaleTo={0.92}
-            onPress={submit}
-            disabled={!text.trim()}
-            accessibilityRole="button"
-            accessibilityLabel="Send"
-            style={({ pressed }) => [styles.send, !text.trim() && { backgroundColor: palette.lineStrong }]}
-          >
-            <Icon name="arrowRight" size={20} color="#fff" stroke={2.4} />
-          </Tap>
+          {text.trim() ? (
+            <Tap scaleTo={0.92}
+              onPress={submit}
+              accessibilityRole="button"
+              accessibilityLabel="Send"
+              style={styles.send}
+            >
+              <Icon name="arrowRight" size={20} color="#fff" stroke={2.4} />
+            </Tap>
+          ) : (
+            <Tap scaleTo={0.92}
+              onPress={() => void voice.start()}
+              disabled={!canSend}
+              accessibilityRole="button"
+              accessibilityLabel="Record a voice note"
+              style={[styles.send, { backgroundColor: palette.blueSoft }]}
+            >
+              <Icon name="mic" size={20} color={palette.blue} stroke={2.2} />
+            </Tap>
+          )}
         </View>
+        )}
         </>
       )}
+
+      <Sheet visible={picker} onClose={() => setPicker(false)} bottom={insets.bottom}>
+        <Text style={[type.overline, { marginBottom: 6 }]}>Send</Text>
+        <SheetRow icon="image" label="Photo or video" onPress={() => void pickMedia(false)} />
+        {Platform.OS !== 'web' ? <SheetRow icon="camera" label="Take a photo" onPress={() => void pickMedia(true)} /> : null}
+        <SheetRow icon="fileText" label="Document" onPress={() => void pickDocs()} />
+      </Sheet>
 
       <Sheet visible={menu} onClose={() => setMenu(false)} bottom={insets.bottom}>
         <Text style={[type.overline, { marginBottom: 6 }]}>{name}</Text>
@@ -322,7 +389,7 @@ export default function Chat() {
   );
 }
 
-function Bubble({ r, mine, animate, onRetry, onFile }: { r: Extract<Row, { kind: 'msg' }>; mine: boolean; animate: boolean; onRetry: () => void; onFile: () => void }) {
+function Bubble({ r, mine, animate, onRetry, onFile, token }: { r: Extract<Row, { kind: 'msg' }>; mine: boolean; animate: boolean; onRetry: () => void; onFile: () => void; token: string | null }) {
   const m = r.m;
   if (m.kind === 'call') {
     return (
@@ -334,7 +401,12 @@ function Bubble({ r, mine, animate, onRetry, onFile }: { r: Extract<Row, { kind:
       </View>
     );
   }
-  const body = m.kind === 'file' && m.file ? (
+  const fmime = m.file?.mime || '';
+  const body = m.kind === 'file' && m.file && fmime.startsWith('image/') ? (
+    <ChatPhoto token={token} file={m.file} mine={mine} onShare={onFile} />
+  ) : m.kind === 'file' && m.file && fmime.startsWith('audio/') ? (
+    <ChatAudio token={token} file={m.file} mine={mine} />
+  ) : m.kind === 'file' && m.file ? (
     <Pressable onPress={onFile} accessibilityRole="button" accessibilityLabel={`File ${m.file.name}, ${m.file.size_text}. Open`} style={[styles.file, mine && { backgroundColor: bgc('rgba(255,255,255,0.16)') }]}>
       <View style={[styles.fileIcon, mine && { backgroundColor: bgc('rgba(255,255,255,0.22)') }]}>
         <Text style={[styles.fileExt, mine && { color: fgc('#fff') }]}>{(m.file.ext || 'file').slice(0, 4).toUpperCase()}</Text>

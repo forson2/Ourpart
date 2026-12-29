@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { tap } from '@/components/auth/Buttons';
@@ -13,6 +13,7 @@ import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Child = { id: number; first_name: string; name: string; avatar_url?: string | null; grade?: string };
 type Course = {
@@ -202,7 +203,7 @@ export default function LearnerProgress({ tab: asTab }: { tab?: boolean } = {}) 
       >
         <Text style={styles.lead}>A full report for each child: course progress, test results, study activity, private lessons, teacher feedback and achievements.</Text>
 
-        {kids === null && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {kids === null && !error ? <SkeletonScreen /> : null}
         {kids && !kids.length ? (
           <Surface style={[styles.empty, { marginTop: 16 }]}>
             <IconBadge name="userPlus" size={52} />
@@ -239,7 +240,7 @@ export default function LearnerProgress({ tab: asTab }: { tab?: boolean } = {}) 
             <Text style={styles.emptyText}>{error}</Text>
           </Surface>
         ) : null}
-        {kids?.length && !d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {kids?.length && !d && !error ? <SkeletonScreen /> : null}
 
         {d && kid ? (
           <>

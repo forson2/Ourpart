@@ -3,6 +3,7 @@
 // "Try it"), Badges (Web-Rank-badges), Legends (Web-Legends) and one Legend (Web-Legend). Same data as the app
 // (/api/teacher/rankings, /api/users/<id>/teacher-badges). Every teacher is ranked by the same rules.
 //   /teacher-rankings[?tab=all|how|badges|legends][&legend=<key>]
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { plural } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -42,7 +43,7 @@ export async function renderTeacherRankingsWeb(root: HTMLElement, s: Shell) {
   if (q.get("legend")) tab = "legends";
   const active = tab === "badges" ? "badges" : tab === "legends" ? "legends" : "rankings";
   const main = teacherFrame(root, s, active, "/teacher-rankings", tab === "badges" ? "Badges" : tab === "legends" ? "Legends" : "Rankings");
-  main.innerHTML = `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading the rankings…</p>`;
+  main.innerHTML = skeleton("list");
   try {
     [K.r, K.b] = await Promise.all([api.old<R>("/api/teacher/rankings"), api.old<B>(`/api/users/${s.user_id}/teacher-badges`)]);
   } catch (e) { failPage(main, "Rankings", e); return; }

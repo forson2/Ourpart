@@ -13,6 +13,7 @@ import { useSession } from '@/lib/session';
 import { parseTime, when, type Ticket } from '@/lib/support';
 import { Reveal } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Tab = 'tickets' | 'faq' | 'guides' | 'new';
 type Payment = { id: number; student_name: string; plan_name: string; amount: number; reference: string; status: string };
@@ -278,7 +279,7 @@ export default function ParentSupport() {
               </Text>
               <PillButton label="New ticket" onPress={() => setTab('new')} />
             </View>
-            {!tickets && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : null}
+            {!tickets && !error ? <SkeletonScreen /> : null}
             {error ? (
               <Surface style={styles.empty}>
                 <IconBadge name="alert" bg={palette.dangerSoft} color={palette.danger} />

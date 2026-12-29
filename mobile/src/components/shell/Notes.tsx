@@ -1,6 +1,6 @@
 import { usePathname, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@eschool/shared';
@@ -14,6 +14,7 @@ import { hasFormatting, noteContext, noteHtml, noteText, useNotesButton, type No
 import { useSession } from '@/lib/session';
 import { Tap } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows } from '@/components/Skeleton';
 
 type Tab = 'page' | 'all' | 'pinned';
 /** The preview without the first line when that line is the title (it is shown just above). */
@@ -144,7 +145,7 @@ function NotesPanel({ open, onClose, pathname }: { open: boolean; onClose: () =>
             <TextInput value={query} onChangeText={setQuery} placeholder="Search your notes" placeholderTextColor={palette.inkFaint} style={styles.search} accessibilityLabel="Search your notes" />
           )}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          {!notes && !error ? <ActivityIndicator color={palette.blue} style={{ margin: 20 }} /> : null}
+          {!notes && !error ? <SkeletonRows rows={3} /> : null}
           <ScrollView style={{ maxHeight: 340 }} keyboardShouldPersistTaps="handled">
             {notes && !list.length ? (
               <Text style={[styles.meta, { textAlign: 'center', paddingVertical: 24 }]}>

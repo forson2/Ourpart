@@ -1,0 +1,157 @@
+/* Eschool motion, shared by every page drawn from the new designs (learner, teacher, admin, parent).
+   Every move has a job: show that something is loading (skeletons), where new content came from (a short rise
+   when a page fills in), what changed (bars that grow, numbers that count up, a panel that opens), and that a
+   press was felt (buttons ease down, cards lift). Nothing loops forever except a skeleton while it waits, and
+   people who ask their device for less motion get none of it. */
+
+/* ---------------------------------------------------------------- skeleton screens */
+.skw{display:block}
+.sk{display:block;flex:none;border-radius:6px;background:#E8EBF3;background-image:linear-gradient(90deg,rgba(255,255,255,0) 0,rgba(255,255,255,.75) 50%,rgba(255,255,255,0) 100%);background-size:220px 100%;background-repeat:no-repeat;background-position:-220px 0;animation:skShine 1.25s ease-in-out infinite}
+.sk+.sk{margin-top:9px}
+.sko{width:38px;height:38px;border-radius:50%!important}
+.skc{background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 0 0 1px #E8EBF2;box-sizing:border-box}
+.skh{display:flex;flex-direction:column;gap:10px;margin:2px 0 20px}.skh .sk+.sk{margin-top:0}
+.skk{display:grid;gap:0;background:#fff;border-radius:14px;box-shadow:0 0 0 1px #E8EBF2;margin-bottom:16px}
+.skk>div{padding:16px 18px;border-left:1px solid #EEF0F6}.skk>div:first-child{border-left:0}
+.skr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #F0F2F7}.skr:first-of-type{border-top:0}
+.skr .sk+.sk{margin-top:0}
+.skg{display:flex;flex-direction:column;gap:9px;flex:1;min-width:0}.skg .sk+.sk{margin-top:0}
+.skg2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.skg2 .sk+.sk{margin-top:0}
+.skg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.skg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.skt{display:grid;grid-template-columns:1fr 1fr;gap:10px}.skt .sk+.sk{margin-top:0}
+.sks{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:20px;align-items:start}
+.sks>.skg{gap:16px}
+.skf{display:flex;gap:10px;margin-bottom:16px}.skf .sk+.sk{margin-top:0}
+.skform{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px}
+.skchat{display:grid;grid-template-columns:320px minmax(0,1fr);gap:0;min-height:calc(100vh - 120px)}
+.skchat>.skc:first-child{border-radius:0;box-shadow:none;border-right:1px solid #E8EBF2}
+.skmsg{display:flex;flex-direction:column;gap:14px;justify-content:flex-end;border-radius:0;box-shadow:none;background:#F7F8FB}.skmsg .sk+.sk{margin-top:0}
+.skpage{display:flex;min-height:100vh;background:#F7F8FB}
+.skside{width:200px;flex:none;background:#fff;padding:16px 12px;box-sizing:border-box;border-right:1px solid #EEF0F6}
+.skbody{flex:1;min-width:0}
+.sktop{display:flex;align-items:center;gap:14px;height:62px;padding:0 28px;background:#fff;border-bottom:1px solid #EEF0F6}.sktop .sk+.sk{margin-top:0}
+.skmain{padding:22px 28px}
+@keyframes skShine{to{background-position:calc(100% + 220px) 0}}
+@media(max-width:1180px){.skg3{grid-template-columns:repeat(2,minmax(0,1fr))}.sks{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.skside{display:none}.skg4{grid-template-columns:repeat(2,minmax(0,1fr))}.skform,.skchat{grid-template-columns:minmax(0,1fr)}.skmsg{display:none}}
+@media(max-width:760px){.skg3{grid-template-columns:minmax(0,1fr)}.skk{grid-template-columns:repeat(2,minmax(0,1fr))!important}.skk>div:nth-child(odd){border-left:0}.skmain,.sktop{padding-left:16px;padding-right:16px}}
+
+@media (prefers-reduced-motion:no-preference){
+  /* ---------------------------------------------------------- a page filling in
+     Only the first time real content replaces the skeleton (motion.ts adds .mo-enter for a moment),
+     never when a page redraws after a tap. Cards rise a few pixels, one after another. */
+  .mo-enter .card,.mo-enter .kpi,.mo-enter .pban,.mo-enter .ph,.mo-enter .phey,.mo-enter .hey,.mo-enter .tbs,.mo-enter .fbar,.mo-enter .chs,.mo-enter .st,.mo-enter .prof,.mo-enter .pstep,.mo-enter .lvTop>*{animation:moRise .42s cubic-bezier(.32,.72,0,1) both}
+  .mo-enter .ph,.mo-enter .phey,.mo-enter .hey{animation-delay:0s}
+  .mo-enter .pban,.mo-enter .kpi,.mo-enter .tbs{animation-delay:.04s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(1){animation-delay:.06s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(2){animation-delay:.1s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(3){animation-delay:.14s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(4){animation-delay:.18s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(5){animation-delay:.22s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(6){animation-delay:.26s}
+  .mo-enter :is(.pst,.g3,.g4,.pgd,.pkg,.g2c,.angrid,.lvTop,.st1,.gm,.mny)>*:nth-child(n+7){animation-delay:.3s}
+  /* table rows and list items come in as a short cascade */
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li){animation:moFade .36s ease-out both}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(2){animation-delay:.12s}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(3){animation-delay:.16s}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(4){animation-delay:.2s}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(5){animation-delay:.24s}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(6){animation-delay:.28s}
+  .mo-enter :is(.dtb .dr:not(.dh),.rl>li,.pact>li):nth-child(n+7){animation-delay:.32s}
+  /* progress bars grow to their value (transform only, so nothing else moves) */
+  .mo-enter :is(.bar,.pbar)>i,.mo-enter .pbars i{transform-origin:left center;animation:moGrow .9s cubic-bezier(.32,.72,0,1) .25s both}
+  .mo-enter .pbars i{transform-origin:bottom center;animation-name:moGrowUp}
+  /* calendar days settle in, today last with a soft ring */
+  .mo-enter :is(.pmc span.td,.pc.on,.pweek .on){animation:moRing 1s ease-out .5s both}
+
+  /* ---------------------------------------------------------- things that open and close */
+  .toast{animation:moToast .32s cubic-bezier(.32,.72,0,1) both}
+  .pop{animation:moPop .18s cubic-bezier(.32,.72,0,1) both!important;transform-origin:top right}
+  :is(.psure,.pform,.pperm,.psave,.pinfo,[role=alert].err){animation:moOpen .22s cubic-bezier(.32,.72,0,1) both}
+  .notes{animation:moSlide .26s cubic-bezier(.32,.72,0,1) both}
+  details[open]>:not(summary){animation:moOpen .22s ease-out both}
+
+  /* ---------------------------------------------------------- feeling a press, seeing what can be pressed */
+  .bt,.pill,.ch,.tb,.ib,.pq,.pplanc,.si{transition:transform .16s ease-out,background-color .16s,box-shadow .16s,color .16s}
+  .bt:hover{filter:brightness(1.06)}
+  .bt:active,.pill:active,.ch:active,.ib:active{transform:scale(.96)}
+  :is(.pq,.pplanc,.pkc,.angrid>.card,.g2c>.card,.pc,a.rw):hover{transform:translateY(-2px);box-shadow:0 0 0 1px #DDE2F0,0 10px 22px -14px rgba(25,30,51,.35)}
+  :is(.pq,.pkc,.angrid>.card,.g2c>.card,.pc){transition:transform .2s cubic-bezier(.32,.72,0,1),box-shadow .2s}
+  .si:hover:not([aria-current]){transform:translateX(2px)}
+  .togl::after{transition:transform .22s cubic-bezier(.32,.72,0,1)}
+  .togl:active::after{width:22px}
+  .tb::after{transform-origin:center;animation:moTab .25s cubic-bezier(.32,.72,0,1) both}
+
+  /* ---------------------------------------------------------- signals */
+  /* an unread bell rings once, and its dot pulses three times */
+  .dot:not([hidden]){animation:moDot 1.6s ease-out .6s 3}
+  .ib:has(.dot:not([hidden]))>svg{transform-origin:50% 10%;animation:moBell .9s ease-in-out .5s 1}
+  /* something live is happening now */
+  .tag.live{position:relative;padding-left:18px}
+  .tag.live::before{content:"";position:absolute;left:7px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;animation:moLive 1.4s ease-out infinite}
+  /* a number that just changed */
+  .mo-bump{animation:moBump .45s cubic-bezier(.32,.72,0,1)}
+}
+
+@keyframes moRise{from{opacity:0;transform:translateY(10px)}}
+@keyframes moFade{from{opacity:0;transform:translateY(4px)}}
+@keyframes moGrow{from{transform:scaleX(0)}}
+@keyframes moGrowUp{from{transform:scaleY(0)}}
+@keyframes moRing{0%{box-shadow:0 0 0 0 rgba(67,97,238,.45)}100%{box-shadow:0 0 0 10px rgba(67,97,238,0)}}
+@keyframes moToast{from{opacity:0;transform:translate(-50%,14px) scale(.96)}}
+@keyframes moPop{from{opacity:0;transform:scale(.96) translateY(-4px)}}
+@keyframes moOpen{from{opacity:0;transform:translateY(-6px)}}
+@keyframes moSlide{from{opacity:0;transform:translateX(24px)}}
+@keyframes moTab{from{transform:scaleX(.3);opacity:0}}
+@keyframes moDot{0%{box-shadow:0 0 0 0 rgba(229,72,77,.55)}70%,100%{box-shadow:0 0 0 7px rgba(229,72,77,0)}}
+@keyframes moBell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+@keyframes moLive{0%{box-shadow:0 0 0 0 currentColor;opacity:1}100%{box-shadow:0 0 0 6px transparent;opacity:.6}}
+@keyframes moBump{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+
+/* ---------------------------------------------------------------- celebrating a real win
+   (a reward given, a goal set, a child linked): a short burst of confetti from the top, then gone. */
+.mo-confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
+.mo-confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:moFall var(--d,1.3s) cubic-bezier(.25,.6,.4,1) var(--w,0s) forwards}
+@keyframes moFall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--x,0),105vh) rotate(var(--r,540deg));opacity:.9}}
+
+@media (prefers-reduced-motion:reduce){
+  .sk{animation:none;background-image:none}
+  .mo-confetti{display:none}
+}
+
+/* ---------------------------------------------------------------- files in chats (all four websites) */
+.mr{position:relative}
+.bb p.mmed{padding:4px;overflow:hidden}
+.mimg{display:block;padding:0;border:0;background:none;cursor:zoom-in;border-radius:11px;overflow:hidden}
+.mimg img{display:block;max-width:min(300px,60vw);max-height:260px;border-radius:11px;object-fit:cover;background:#E8EBF3}
+.mvid{display:block;max-width:min(320px,64vw);max-height:260px;border-radius:11px;background:#000}
+.mfs{display:block;font-size:12px;opacity:.85;margin:4px 6px 2px}
+.maud{display:flex;align-items:center;gap:10px}.maud audio{display:block;height:34px;max-width:240px;margin-top:4px}
+.mdoc{display:flex;align-items:center;gap:11px;min-width:220px}
+.mdoc>i{display:grid;place-items:center;width:40px;height:44px;border-radius:8px;color:#fff;font-style:normal;font-weight:700;font-size:11.5px;letter-spacing:.02em;flex:none}
+.mdoc b{word-break:break-word}
+.mdoca{display:flex;gap:4px;margin-left:auto}
+.mdoca a{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:inherit;background:rgba(127,140,180,.14)}
+.mdoca a:hover{background:rgba(127,140,180,.26)}
+.mup{min-width:220px}.mup img{display:block;max-width:220px;max-height:160px;border-radius:9px;margin-bottom:6px}
+.mupn{display:block;font-size:13px;margin-bottom:6px;word-break:break-word}
+.mupb{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.mupb i{display:block;height:100%;background:#fff;transition:width .15s}
+.mtray{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 18px 0;background:#fff;border-top:1px solid #E8EBF2}
+.mtf{display:flex;align-items:center;gap:9px;max-width:260px;padding:6px 6px 6px 6px;border-radius:11px;background:#F3F5FB;border:1px solid #E6E9F0}
+.mtf img,.mtf>i{width:40px;height:40px;border-radius:8px;object-fit:cover;flex:none}
+.mtf>i{display:grid;place-items:center;color:#fff;font-style:normal;font-weight:700;font-size:11px}
+.mtn{min-width:0;display:flex;flex-direction:column}.mtn b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.mtn .mu{font-size:12px}
+.mtf .ib{width:28px;height:28px}
+.mrec{padding:10px 18px}.mrdot{width:10px;height:10px;border-radius:50%;background:#E5484D;display:inline-block}
+.mdrop{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(67,97,238,.1);border:2px dashed #4361EE;border-radius:12px;color:#2F49C9;pointer-events:none}
+.mdrop[hidden]{display:none}
+.mlight{position:fixed;inset:0;z-index:95;background:rgba(10,12,24,.92);display:flex;align-items:center;justify-content:center}
+.mlight>img{max-width:92vw;max-height:84vh;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mlt{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:12px 16px;color:#fff}
+.mlt>span{flex:1;display:flex;flex-direction:column;font-size:13px}.mlt>span span{opacity:.7}
+.mlight .ib{color:#fff;background:rgba(255,255,255,.12)}
+.mlp,.mln{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px}.mlp{left:16px}.mln{right:16px}
+.mlight .ib:disabled{opacity:.3}
+@media (prefers-reduced-motion:no-preference){.mlight{animation:moFadeIn .18s ease-out}.mlight>img{animation:moPop .22s cubic-bezier(.32,.72,0,1)}.mrdot{animation:moLive 1.2s ease-out infinite}.mtf{animation:moOpen .2s ease-out}}
+@keyframes moFadeIn{from{opacity:0}}

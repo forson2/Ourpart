@@ -55,14 +55,40 @@ def url_for_endpoint(endpoint: str, **values) -> str:
 
 
 def file_response(path_or_file, mimetype=None, as_attachment=False, download_name=None, **kwargs):
+    """A file from disk. Answers "Range: bytes=a-b" with just that part (206), so audio and video can be played
+    from any point and Safari plays them at all."""
     path = path_or_file if isinstance(path_or_file, str) else None
     if path is None or not os.path.isfile(path):
         flaskshim.abort(404)
     with open(path, "rb") as fh:
         data = fh.read()
-    r = flaskshim.Response(data, mimetype=mimetype or mimetypes.guess_type(path)[0] or "application/octet-stream")
+    mime = mimetype or mimetypes.guess_type(path)[0] or "application/octet-stream"
+    status, extra = 200, {}
+    rng = ""
+    try:
+        rng = flaskshim.request.headers.get("Range") or ""
+    except Exception:
+        rng = ""
+    m = re.match(r"bytes=(\d*)-(\d*)$", rng.strip()) if rng else None
+    if m and data and (m.group(1) or m.group(2)):
+        size = len(data)
+        if m.group(1):
+            start = int(m.group(1))
+            end = min(int(m.group(2)) if m.group(2) else size - 1, size - 1)
+        else:
+            start, end = max(0, size - int(m.group(2))), size - 1
+        if start <= end and start < size:
+            extra["Content-Range"] = f"bytes {start}-{end}/{size}"
+            data, status = data[start:end + 1], 206
+    r = flaskshim.Response(data, status=status, mimetype=mime)
+    r.headers["Accept-Ranges"] = "bytes"
+    for k, v in extra.items():
+        r.headers[k] = v
     if as_attachment:
-        r.headers["Content-Disposition"] = f'attachment; filename="{download_name or os.path.basename(path)}"'
+        name = download_name or os.path.basename(path)
+        safe = re.sub(r'[^A-Za-z0-9._ -]', "_", name)
+        from urllib.parse import quote
+        r.headers["Content-Disposition"] = f"attachment; filename=\"{safe}\"; filename*=UTF-8''{quote(name)}"
     return r
 
 

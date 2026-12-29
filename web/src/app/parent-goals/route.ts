@@ -1,4 +1,12 @@
+import { kitPage } from "@/legacy/shell/kitPage";
 import { forwardToOldApp } from "@/lib/legacy";
 
-/** /parent-goals: the old parent page, rendered by the API from templates/Parent (with Jinja, as the old app did), unchanged. */
-export const GET = (request: Request) => forwardToOldApp(request, "/parent-goals");
+/**
+ * /parent-goals: the parent design's "Goals and rewards (website)" screen (drawn in the browser, see legacy/shell/kitPage.ts).
+ * ?old=1 is the original page, and what the page asks for its values (X-Eschool-Context).
+ */
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  if (q.has("old") || request.headers.get("x-eschool-context")) return forwardToOldApp(request, "/parent-goals");
+  return kitPage("parent-goals", "/parent-goals", "Goals and rewards", "parent");
+}

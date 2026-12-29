@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ApiError } from '@eschool/shared';
 
 import { tap } from '@/components/auth/Buttons';
@@ -17,6 +17,7 @@ import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { day, dt, fmt, listOf, loadTeaching, money, needsReport, plural, type Eng, type Payment, type Profile, type Session } from '@/lib/teacher';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Tab = 'requests' | 'learners' | 'lessons' | 'pay';
 type Sess = Session & { eng: Eng };
@@ -128,7 +129,7 @@ export default function RequestsScreen() {
           <PillButton label="Lesson details" tone="quiet" onPress={() => router.push((pageByKey('teacher-settings')?.to ?? '/') as never)} />
         </View>
 
-        {!eng && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!eng && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
   payValue: { fontFamily: font.textHeavy, fontSize: 22, color: palette.ink },
   tabs: { gap: 8, paddingVertical: 18 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 44, paddingHorizontal: 12, borderRadius: 12 },
-  tabOn: { backgroundColor: isDark ? '#232B52' : '#14193B' },
+  tabOn: { backgroundColor: isDark ? '#16161B' : '#14193B' },
   tabText: { fontFamily: font.textSemi, fontSize: 14, color: palette.inkSoft },
   h1: { ...type.hero, marginTop: 8 },
   tabCount: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: palette.blueSoft, alignItems: 'center', justifyContent: 'center' },

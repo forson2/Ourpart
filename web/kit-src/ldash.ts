@@ -1,6 +1,7 @@
 // The learner Dashboard on the website, drawn as the learner design's "Dashboard (website)" screen
 // (Web-Dashboard.dc.html): its menu, top bar, cards and pop-ups, with its own styles (learner-web.css) and icons
 // (dicons.ts). Everything on it comes from the same data as the app.
+import { skCard, skPick, skStats } from "../src/lib/skeleton";
 import { getCourses, stateFrom, type CourseSummary, type Enrollment } from "@/lib/courses";
 import { grades as gradesOf, overview, shortCourseName, PASS_MARK } from "@/lib/progress";
 import { nairobiDateKey, timeGreeting } from "@/lib/learner";
@@ -202,13 +203,13 @@ function hey() {
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Nairobi" }).replace(",", "");
   const s = S.shell;
   const quote = s.quote_text ? `“${esc(s.quote_text)}”` : "“The secret of getting ahead is getting started.”";
-  const first = !S.enrolled.some((x) => (x.e.progress || 0) > 0);
+  const first = !!S.ov && !S.enrolled.some((x) => (x.e.progress || 0) > 0); // "Welcome" only once we know nothing is started
   return `<div class="hey"><h1>${first ? "Welcome" : esc(timeGreeting())}${s.firstname ? `, ${esc(s.firstname)}` : ""}</h1><p class="mu">${esc(today)}</p><p class="mu qt">${quote}</p></div>`;
 }
 function pick() {
   const x = S.enrolled[S.sel];
   if (!x) {
-    return `<section class="pick" aria-labelledby="nx" style="background: #4361EE"><i class="pt">${ICON("book").replace('stroke="currentColor"', 'stroke="#FFFFFF"')}</i>
+    return `<section class="pick" data-nodark aria-labelledby="nx" style="background: #4361EE"><i class="pt">${ICON("book").replace('stroke="currentColor"', 'stroke="#FFFFFF"')}</i>
 <div class="p1"><p>Your first step</p><h2 id="nx">Pick a course to start</h2><p>Every subject for your class is ready</p></div><div class="p2"></div>
 <div class="p3"><a href="/courses" style="color: #4361EE">Browse courses${ICON("arrowRight")}</a></div></section>`;
   }
@@ -217,14 +218,14 @@ function pick() {
   const done = new Set(e.completed ?? []);
   const at = Math.min(n, Math.max(1, (e.currentModule ?? done.size) + 1));
   const mod = c.modules[at - 1]?.name || c.name;
-  const color = deep(c.color || "#4361EE");
+  const color = "#4361EE"; // the strip is always Eschool blue, whatever the course
   const segs = c.modules.slice(0, 24).map((_, i) => {
     const d = done.has(i);
     const cur = i === at - 1 && !d;
     return `<i style="background: ${d ? "#FFFFFF" : cur ? "transparent" : "rgba(255,255,255,.32)"}; box-shadow: inset 0 0 0 1.5px ${d || cur ? "#FFFFFF" : "transparent"}"></i>`;
   }).join("");
   const pct = Math.round(e.progress || 0);
-  return `<section class="pick" aria-labelledby="nx" style="background: ${esc(color)}"><i class="pt">${courseIcon(c, true)}</i>
+  return `<section class="pick" data-nodark aria-labelledby="nx" style="background: ${esc(color)}"><i class="pt">${courseIcon(c, true)}</i>
 <div class="p1"><p>${pct > 0 ? "Pick up where you left off" : "Start here"}</p><h2 id="nx">${esc(mod)}</h2><p>${esc(shortCourseName(c.name))}, module ${at} of ${n}</p></div>
 <div class="p2"><p class="hb"><span>${pct}% of the course done</span><b>${done.size} of ${n} passed</b></p><div class="path" role="img" aria-label="${done.size} of ${n} modules passed, module ${at} is next">${segs}</div></div>
 <div class="p3"><a href="/courses" data-a="open" data-v="${esc(c.id)}" style="color: ${esc(color)}">${pct > 0 ? "Continue lesson" : "Start lesson"}${ICON("arrowRight")}</a></div></section>`;
@@ -271,7 +272,7 @@ function courses() {
 function strength() {
   const g = S.g!;
   const head = `<div class="hb"><h2 id="as">Academic strength</h2><a class="tx" href="/progres">Full report</a></div>`;
-  const subs = g.subjects.filter((s) => !s.isDailyTest && s.items.length).slice(0, 5);
+  const subs = g.subjects.filter((s) => !s.isDailyTest && s.items.length).sort((a, b) => b.average - a.average).slice(0, 5);
   if (!g.gradedCount || !subs.length) return head + `<div class="none"><p>Pass a quiz or module test to get your first grade</p><a class="pill" href="/courses">Take a quiz</a></div>`;
   const n = g.subjects.reduce((t, s) => t + s.items.length, 0);
   const max = Math.max(100, ...subs.map((s) => s.average));
@@ -383,7 +384,7 @@ function activity() {
   try { const v = JSON.parse(S.items[`recentActivity_${S.shell.email}`] || "[]"); list = Array.isArray(v) ? v : []; } catch { list = []; }
   const head = `<div class="hb"><h2 id="ra">Recent activity</h2><a class="tx" href="/progres">View all</a></div>`;
   if (!list.length) return head + `<div class="none"><p>No activity yet</p><a class="pill" href="/courses">Start a course</a></div>`;
-  return head + `<ul class="act">${list.slice(0, 5).map((a) => {
+  return head + `<ul class="act act3">${list.slice(0, 6).map((a) => {
     const k = actKind(a);
     const bad = k === "quiz-fail" || k === "event-incomplete";
     const sub = [when(a.timestamp), a.extra].filter(Boolean).join(", ");
@@ -463,10 +464,11 @@ export async function renderLearnerDashboard(root: HTMLElement, s: Shell) {
   const [y, m] = nairobiDateKey().split("-").map(Number);
   S.calY = y; S.calM = m; S.day = nairobiDateKey();
   root.innerHTML = `<div class="app" id="ldApp" data-new="false" data-mini="false" data-open="false">${sidebar()}<div class="body">${topbar()}
-<main id="main"><div id="ldHey">${hey()}</div><div id="ldPick"></div><div class="g3 four" id="ldStats"></div><div id="ldStart"></div>
-<div class="g3 four eq"><section class="card" aria-labelledby="qk" id="ldQuick"></section><section class="card" aria-labelledby="mc" id="ldCourses"></section><section class="card" aria-labelledby="as" id="ldStrength"></section><section class="card" aria-labelledby="gl" id="ldGoals"></section>
-<section class="card" aria-labelledby="cal" id="ldCal"></section><section class="card" aria-labelledby="ep" id="ldPoints"></section><section class="card" aria-labelledby="ra" id="ldAct"></section><section class="card" aria-labelledby="fr" id="ldFriends"></section></div>
-<p id="ldLoad" class="mu" aria-live="polite" style="margin-top: 12px">Loading your dashboard…</p></main></div><div id="ldNotes"></div><div id="ldToast"></div></div>`;
+<main id="main"><div id="ldHey">${hey()}</div><div id="ldPick">${skPick()}</div><div class="g3 four" id="ldStats">${skStats()}</div><div id="ldStart"></div>
+<div class="ldg"><section class="card" aria-labelledby="qk" id="ldQuick">${skCard("quick")}</section><section class="card" aria-labelledby="mc" id="ldCourses">${skCard("courses")}</section><section class="card" aria-labelledby="as" id="ldStrength">${skCard("bars")}</section>
+<section class="card" aria-labelledby="gl" id="ldGoals">${skCard("goals")}</section><section class="card" aria-labelledby="cal" id="ldCal">${skCard("cal")}</section><section class="card" aria-labelledby="ep" id="ldPoints">${skCard("rank")}</section></div>
+<section class="card ldact" aria-labelledby="ra" id="ldAct">${skCard("act")}</section>
+</main></div><div id="ldNotes"></div><div id="ldToast"></div></div>`;
   wire(root);
 
   const month = `${y}-${String(m).padStart(2, "0")}-`;
@@ -514,7 +516,6 @@ export async function renderLearnerDashboard(root: HTMLElement, s: Shell) {
     const from = at < 0 ? 0 : Math.max(0, Math.min(at - 1, list.length - 3));
     S.board = { ...board, entries: at < 0 ? list.slice(0, 3) : list.slice(from, from + 3) };
   } else S.board = board ? { ...board, entries: [] } : null;
-  $("ldLoad")?.remove();
   paintAll();
 }
 

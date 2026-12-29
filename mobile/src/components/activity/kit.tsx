@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { getFriends, type Friend } from '@/lib/activities';
 import { useSession } from '@/lib/session';
 import { Tap, PopIn } from '@/components/motion';
 import { bgc } from '@/lib/appearance';
+import { SkeletonRows } from '@/components/Skeleton';
 
 /** A countdown that calls onEnd once at 0 (startTimer() on the page: it ticks from the clock, so it stays right). */
 export function useCountdown(seconds: number, onEnd: () => void, running = true) {
@@ -200,7 +201,7 @@ export function FriendPicker({ onPick, picked }: { onPick: (f: Friend) => void; 
     getFriends(api).then(setList).catch(() => setError('Could not load your friends.'));
   }, [api]);
   if (error) return <Note text={error} tone="bad" />;
-  if (!list) return <ActivityIndicator color={palette.blue} style={{ marginVertical: 12 }} />;
+  if (!list) return <SkeletonRows rows={3} />;
   if (!list.length) {
     return (
       <Note text="No friends on Eschool yet. Find classmates in the Friends tab and tap Add friend. Once they accept, you can send them activities from here." />

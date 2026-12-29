@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tap } from '@/components/auth/Buttons';
@@ -16,6 +16,7 @@ import { useSession } from '@/lib/session';
 import { Tap, PopIn } from '@/components/motion';
 import { useFabRoom } from '@/components/shell/Notes';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 export type TeacherCard = {
   id: number; name: string; initials?: string; avatar_url?: string | null; headline: string; subjects: string[]; accepting: boolean;
@@ -146,7 +147,7 @@ export default function TeachersScreen() {
           error ? (
             <Empty icon="alert" title="Couldn’t load teachers" text={error} action="Try again" onAction={() => void load()} />
           ) : (
-            <ActivityIndicator color={palette.blue} style={{ marginTop: 20 }} />
+            <SkeletonScreen />
           )
         ) : (
           <>
@@ -351,7 +352,7 @@ export function About({ id, onAsk, onClose }: { id: number; onAsk: (t: TeacherCa
   useEffect(() => {
     api.old<{ teacher: TeacherInfo }>(`/api/tutoring/teachers/${id}`).then((d) => setT(d.teacher)).catch((e) => setErr(e instanceof Error ? e.message : 'Couldn’t load.'));
   }, [api, id]);
-  if (!t) return <View><PanelHead title="Teacher" onClose={onClose} />{err ? <Text style={type.small}>{err}</Text> : <ActivityIndicator color={palette.blue} style={{ margin: 20 }} />}</View>;
+  if (!t) return <View><PanelHead title="Teacher" onClose={onClose} />{err ? <Text style={type.small}>{err}</Text> : <SkeletonRows rows={3} />}</View>;
   const rows: [IconName, string, string][] = [
     ['book', 'Subjects', t.subjects.join(', ') || '–'], ['layers', 'Grades', t.levels?.join(', ') || '–'],
     ['award', 'Qualifications', t.qualifications?.join(', ') || '–'], ['briefcase', 'Teaching on Eschool', t.experience_label || '–'],

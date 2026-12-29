@@ -10,3 +10,8 @@ await build({
   alias: { "@": path.join(here, "../../mobile/src"), "@eschool/shared": path.join(here, "../../packages/shared/src/index.ts") },
   logLevel: "info",
 });
+
+// the dark copies of the stylesheets (kit-src/make-dark.ts)
+await build({ entryPoints: [path.join(here, "make-dark.ts")], bundle: true, platform: "node", format: "esm", outfile: "/tmp/es-make-dark.mjs", logLevel: "warning" });
+process.env.ES_KIT_DIR = path.join(here, "../public/legacy/kit");
+await import("/tmp/es-make-dark.mjs?t=" + Date.now());

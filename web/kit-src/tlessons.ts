@@ -8,6 +8,7 @@
 // and stopping need a second tap, and stopping needs a reason.
 //   /teacher-parent?tab=learners | lessons | pay      ?l=<id>[&tab=notes|badges]  ?stop=<id>  ?book=<id>
 //   ?report=<lesson>  ?cancel=<lesson>  ?details=1  ?how=1
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { LENGTHS, LESSON_MAX, LESSON_MIN, dt, listOf, money, plural, until, type Eng, type Profile, type Session } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -69,7 +70,7 @@ export async function renderTeacherLessonsWeb(root: HTMLElement, s: Shell) {
   const label = tab === "pay" ? "Payments" : tab === "lessons" ? "Lessons" : "My learners";
   const main = teacherFrame(root, s, active, `/teacher-parent?tab=${tab}`, label);
   T.me = Number(s.user_id);
-  main.innerHTML = `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading…</p>`;
+  main.innerHTML = skeleton("split");
   try { await load(); } catch (e) { failPage(main, label, e); return; }
   const t0 = takeLater(); if (t0) toast(t0);
   const id = (k: string) => Number(q.get(k) || 0);

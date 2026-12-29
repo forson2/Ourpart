@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@eschool/shared';
@@ -15,6 +15,7 @@ import type { Notification } from '@/lib/learner';
 import { useSession } from '@/lib/session';
 import { useFabRoom } from '@/components/shell/Notes';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 /** The old app's notification colours, as a soft background and a strong icon colour. */
 const TONES: Record<string, [string, string]> = {
@@ -93,7 +94,7 @@ export default function Notifications() {
           {error}
         </Text>
       ) : null}
-      {!list && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+      {!list && !error ? <SkeletonScreen /> : null}
       {list ? (
         <FlatList
           data={list}

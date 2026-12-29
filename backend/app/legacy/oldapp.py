@@ -9645,7 +9645,14 @@ MESSAGE_FILE_TYPES = {
     'ppt': 'application/vnd.ms-powerpoint', 'pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
     'txt': 'text/plain', 'csv': 'text/csv', 'odt': 'application/vnd.oasis.opendocument.text',
     'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'gif': 'image/gif', 'webp': 'image/webp',
+    # voice notes and other sound, and short videos
+    'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'aac': 'audio/aac', 'ogg': 'audio/ogg', 'oga': 'audio/ogg', 'opus': 'audio/ogg',
+    'wav': 'audio/wav', 'weba': 'audio/webm', 'webm': 'audio/webm',
+    'mp4': 'video/mp4', 'mov': 'video/quicktime', '3gp': 'video/3gpp', 'm4v': 'video/mp4',
 }
+MESSAGE_VIDEO_MAX = 25 * 1024 * 1024
+# shown in the browser or app (?inline=1) instead of downloaded: pictures, PDFs, sound, video and plain text
+MESSAGE_INLINE = ('image/', 'audio/', 'video/', 'application/pdf', 'text/plain')
 
 
 def _message_files_dir():
@@ -9692,13 +9699,14 @@ def send_message_file():
     name = secure_filename(f.filename) or 'file'
     ext = name.rsplit('.', 1)[-1].lower() if '.' in name else ''
     if ext not in MESSAGE_FILE_TYPES:
-        return jsonify({'success': False, 'message': 'You can send PDF, Word, Excel, PowerPoint, text files and pictures.'}), 400
-    data = f.read(MESSAGE_FILE_MAX + 1)
-    if len(data) > MESSAGE_FILE_MAX:
-        return jsonify({'success': False, 'message': 'Files can be up to 10 MB.'}), 400
+        return jsonify({'success': False, 'message': 'You can send pictures, PDF, Word, Excel, PowerPoint and text files, voice notes and other sound, and short videos.'}), 400
+    big = MESSAGE_VIDEO_MAX if MESSAGE_FILE_TYPES[ext].startswith('video/') else MESSAGE_FILE_MAX
+    data = f.read(big + 1)
+    if len(data) > big:
+        return jsonify({'success': False, 'message': f'{"Videos" if big == MESSAGE_VIDEO_MAX else "Files"} can be up to {big // (1024 * 1024)} MB.'}), 400
     if not data:
         return jsonify({'success': False, 'message': 'That file is empty.'}), 400
-    if _reset_rate_limited(f'msg-file:{sender_id}', limit=20, window=3600):
+    if _reset_rate_limited(f'msg-file:{sender_id}', limit=60, window=3600):
         return jsonify({'success': False, 'message': 'You’ve sent a lot of files. Please wait a while and try again.'}), 429
     conn = sqlite3.connect('users.db')
     try:
@@ -9712,7 +9720,10 @@ def send_message_file():
         stored = uuid.uuid4().hex + '.' + ext
         with open(os.path.join(_message_files_dir(), stored), 'wb') as out:
             out.write(data)
-        text = f"📎 {name} · {_file_size_text(len(data))}"
+        mime0 = MESSAGE_FILE_TYPES[ext]
+        voice = mime0.startswith('audio/') and name.lower().startswith('voice-note')
+        text = (f"🎤 Voice note · {_file_size_text(len(data))}" if voice else f"📷 Photo · {_file_size_text(len(data))}" if mime0.startswith('image/')
+                else f"🎬 Video · {_file_size_text(len(data))}" if mime0.startswith('video/') else f"📎 {name} · {_file_size_text(len(data))}")
         cur = conn.execute("INSERT INTO messages (sender_id, receiver_id, text, is_read, is_broadcast, kind) VALUES (?, ?, ?, 0, 0, 'file')",
                            (sender_id, receiver_id, text))
         mid = cur.lastrowid
@@ -9720,8 +9731,8 @@ def send_message_file():
                      (mid, stored, name, len(data), MESSAGE_FILE_TYPES[ext], _iso(_utc_now())))
         if not _is_muted(conn, receiver_id, sender_id):
             create_notification(conn, user_id=receiver_id,
-                                title=f"New file from {_full_name(session.get('firstname'), session.get('lastname'), 'someone')}",
-                                message=name[:120], icon='fa-paperclip', color='green', category='messages')
+                                title=f"New {'voice note' if voice else 'photo' if mime0.startswith('image/') else 'video' if mime0.startswith('video/') else 'file'} from {_full_name(session.get('firstname'), session.get('lastname'), 'someone')}",
+                                message=(f"Voice note · {_file_size_text(len(data))}" if voice else name[:120]), icon='fa-paperclip', color='green', category='messages')
         conn.commit()
         row = conn.execute('SELECT id, sender_id, receiver_id, text, timestamp, is_read FROM messages WHERE id = ?', (mid,)).fetchone()
         return jsonify({'success': True, 'message': {
@@ -9772,7 +9783,11 @@ def message_file_download(mid):
         conn.close()
     if not row or session['user_id'] not in (row[3], row[4]) and session.get('role') != 'admin':
         abort(404)
-    resp = send_from_directory(_message_files_dir(), row[0], as_attachment=True, download_name=row[1], mimetype=row[2] or 'application/octet-stream')
+    mime = row[2] or 'application/octet-stream'
+    inline = request.args.get('inline') == '1' and mime.startswith(MESSAGE_INLINE)
+    resp = send_from_directory(_message_files_dir(), row[0], as_attachment=not inline, download_name=row[1], mimetype=mime)
+    if inline:
+        resp.headers['Content-Security-Policy'] = "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox"
     resp.headers['X-Content-Type-Options'] = 'nosniff'
     resp.headers['Cache-Control'] = 'private, no-store'
     return resp

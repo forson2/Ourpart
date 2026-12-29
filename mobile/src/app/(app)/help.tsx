@@ -18,6 +18,7 @@ import { pageByKey } from '@/lib/pages';
 import { Tap, Reveal, Turn } from '@/components/motion';
 import { useFabRoom } from '@/components/shell/Notes';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonRows } from '@/components/Skeleton';
 
 type Tab = 'tickets' | 'faq' | 'new';
 type Filter = 'all' | 'open' | 'answered' | 'resolved';
@@ -301,7 +302,7 @@ export default function HelpScreen() {
               error ? (
                 <Empty icon="alert" title="Couldn’t load your tickets" text={error} action="Try again" onAction={() => void load()} />
               ) : (
-                <ActivityIndicator color={palette.blue} style={{ marginVertical: 20 }} />
+                <SkeletonRows rows={3} />
               )
             ) : !tickets.length ? (
               <Empty icon="flag" title="No tickets yet" text="When you contact the team, your ticket and their reply appear here. Many answers are already under Questions." action="Contact us" onAction={() => setTab('new')} />

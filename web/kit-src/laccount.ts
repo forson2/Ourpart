@@ -3,6 +3,8 @@
 // Web-Search). Same data and rules as the app: /api/users/<id>/learner-profile, /api/profile/details, /api/privacy,
 // /api/student/parent-access, /api/notification-prefs, /api/account/*, /api/complaints, /api/notifications.
 // A child is always told when a parent changes what they can see; only the child can say yes to a link.
+import { setThemeMode } from "./theme";
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { faq, CATEGORIES, PRIORITIES, statusOf, type Ticket } from "@/lib/support";
 import { getCourses } from "@/lib/courses";
 
@@ -12,6 +14,9 @@ import { learnerFrame, toast } from "./lframe";
 import { IC, avatar, back, card, errMsg, failPage, head, none2, onAct, plural } from "./licons";
 import { medal } from "./brand";
 import { esc } from "./ui";
+import { DI } from "./dicons";
+import { courseIcon } from "./ldash";
+import type { CourseSummary } from "@/lib/courses";
 
 const fa = (icon: string, px = 16) => `<i class="fas ${esc(icon || "fa-bell")}" aria-hidden="true" style="font-size: ${px}px; width: ${px + 4}px; text-align: center"></i>`;
 const ago = (iso: string) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; if (s < 60) return "just now"; if (s < 3600) return `${Math.floor(s / 60)} min ago`; if (s < 86400) return `${Math.floor(s / 3600)} h ago`; if (s < 2 * 86400) return "Yesterday"; return new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }); };
@@ -22,6 +27,8 @@ const sw = (label: string, on: boolean, a: string, v = "") => `<button type="but
 type LP = { achievements: { title: string; icon: string; color: string; unlocked: boolean; tier_label: string; description: string }[]; stats: { ep: number; level: number; level_progress: number; ep_to_next: number; ep_month: number; ep_week: number; courses: { id: string; name: string; progress: number }[]; modules_completed: number; avg_score: number; score_grade: string; active_days: number; best_module_streak: number; best_quiz_streak: number; courses_enrolled: number; courses_completed: number }; rank: number | null; ranked_total: number; top_percent: number | null; unlocked_count: number; hidden: string[]; is_learner: boolean; has_data: boolean };
 type Rel = { state: string; following: boolean; friends_count: number; request_id: number | null; target_role: string };
 const HIDDEN = (what: string) => `<p class="mu" style="display: flex; gap: 8px; align-items: center">${IC("lock", 15)}<b style="color: #191E33">Hidden</b> ${esc(what)} isn't shared.</p>`;
+type Car = { career?: { name: string; emoji?: string; color?: string; area_label?: string; training?: string; years?: string; fact?: string } | null; readiness?: number; subjects?: { id: string; name: string; score?: number; target?: number; letter?: string; need_letter?: string; status?: string }[]; path?: { title: string; sub: string }[] };
+const DIc = (k: string, px = 18) => (DI[k] ?? "").replace(/width="\d+" height="\d+"/, `width="${px}" height="${px}"`);
 export async function renderProfileWeb(root: HTMLElement, s: Shell) {
   const m = /^\/profile\/(\d+)/.exec(location.pathname);
   const uid = m ? Number(m[1]) : Number(s.user_id);
@@ -29,37 +36,89 @@ export async function renderProfileWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, mine ? "" : "friends", "profile", "Profile");
   if (mine && new URLSearchParams(location.search).get("bio")) return renderBioPage(main, s);
   const t0 = sessionStorage.getItem("esToast"); if (t0) { sessionStorage.removeItem("esToast"); toast(t0); }
-  let p: LP, rel: Rel | null = null, details: Record<string, string> | null = null, career: { career?: { name: string } | null } | null = null, friends: { friends: unknown[] } | null = null;
+  main.innerHTML = skeleton("profile");
+  let p: LP, rel: Rel | null = null, details: Record<string, string> | null = null, career: Car | null = null, friends: { friends: unknown[] } | null = null;
+  let catalog: CourseSummary[] = [];
   try {
-    [p, rel, details, career, friends] = await Promise.all([
+    [p, rel, details, career, friends, catalog] = await Promise.all([
       api.old<LP>(`/api/users/${uid}/learner-profile`),
       mine ? Promise.resolve(null) : api.old<{ relationship: Rel }>(`/api/users/${uid}/relationship`).then((r) => r.relationship).catch(() => null),
       mine ? api.old<{ details: Record<string, string> }>("/api/profile/details").then((d) => d.details).catch(() => null) : Promise.resolve(null),
-      api.old<{ career?: { name: string } | null }>(mine ? "/api/career/me" : `/api/career/profile/${uid}`).catch(() => null),
+      api.old<Car>(mine ? "/api/career/me" : `/api/career/profile/${uid}`).catch(() => null),
       api.old<{ friends: unknown[] }>(`/api/friends?user_id=${uid}`).catch(() => null),
+      getCourses(api).then((c) => (c?.courses ?? []) as CourseSummary[]).catch(() => [] as CourseSummary[]),
     ]);
   } catch (e) { main.innerHTML = back("/messages?tab=friends", "Friends") + none2("lock", "This profile is private", errMsg(e, "They chose not to share it.")); return; }
-  const who = await api.old<{ name?: string; avatar_url?: string | null }>(`/messages/user/${uid}`).then((d) => (d as unknown as { user: { name: string; avatar_url: string | null } }).user).catch(() => null);
+  const who = mine ? null : await api.old<{ name?: string; avatar_url?: string | null }>(`/messages/user/${uid}`).then((d) => (d as unknown as { user: { name: string; avatar_url: string | null } }).user).catch(() => null);
   const name = mine ? `${s.firstname || ""} ${s.lastname || ""}`.trim() : who?.name || "Learner";
-  const st = { ep: 0, level: 1, level_progress: 0, ep_to_next: 100, ep_month: 0, ep_week: 0, courses: [], modules_completed: 0, avg_score: 0, score_grade: "", active_days: 0, best_module_streak: 0, best_quiz_streak: 0, courses_enrolled: 0, courses_completed: 0, ...((p.stats || {}) as Partial<LP["stats"]>) } as LP["stats"];
+  const st = { ep: 0, level: 1, level_progress: 0, ep_to_next: 100, ep_month: 0, ep_week: 0, courses: [], modules_completed: 0, avg_score: 0, score_grade: "", active_days: 0, best_module_streak: 0, best_quiz_streak: 0, courses_enrolled: 0, courses_completed: 0, ...((p.stats || {}) as Partial<LP["stats"]>) } as LP["stats"] & { assessments?: number };
   p.hidden = p.hidden || []; p.achievements = p.achievements || [];
-  const tabs = ["Progress", "Career", "Badges", "Ranking"];
-  let tab = new URLSearchParams(location.search).get("tab") || "Progress";
+  const tabs = ["Overview", "Career", "Badges", "Ranking"];
+  let tab = new URLSearchParams(location.search).get("tab") || "Overview";
+  if (tab === "Progress") tab = "Overview";
   const hid = (k: string) => p.hidden.includes(k);
+  const lock = `<span class="lpl">${IC("lock", 13)}Hidden</span>`;
+  const short = (n: string) => n.replace(/^Grade \d+\s*/, "");
+  const findCourse = (c: { id: string; name: string }) => catalog.find((x) => x.name === c.name) ?? catalog.find((x) => x.id === c.id);
+  const unlocked = p.achievements.filter((a) => a.unlocked);
+  const nBadges = p.unlocked_count ?? unlocked.length;
+  const car = career?.career ?? null;
+
+  // the parts of the page
+  const hero = () => {
+    const meta = [`Level ${st.level}`, details?.grade_level, mine ? details?.city : "", details?.school && mine ? details.school : ""].filter(Boolean).map((x) => esc(String(x))).join(" · ");
+    const bio = mine ? (details?.bio ? `<p class="lpbio">${esc(details.bio)}</p>` : `<a class="tx lpbio" href="/profile?bio=1">${IC("edit", 13)} Add a short bio, so friends and teachers know you</a>`) : "";
+    const chips = [car && !hid("career") ? `<span class="lpc">${car.emoji ? `${esc(car.emoji)} ` : ""}Dream: <b>${esc(car.name)}</b></span>` : "", p.rank != null && !hid("rank") ? `<span class="lpc">${DIc("leaderboard", 14)}<b>#${p.rank}</b> this month</span>` : "", !hid("streak") && st.best_quiz_streak ? `<span class="lpc">${DIc("flame", 14)}Best streak <b>${plural(st.best_quiz_streak, "day")}</b></span>` : ""].filter(Boolean).join("");
+    const act = mine ? `<a class="bt" href="/settings">${IC("edit", 15)}Edit profile</a><a class="bt q" href="/profile?bio=1">Edit bio</a>`
+      : rel ? (rel.state === "friends" ? `<a class="bt" href="/messages?u=${uid}">${IC("chat", 15)}Message</a><span class="tag gt" style="align-self: center">Friends</span>` : rel.state === "requested" || rel.state === "sent" ? `<span class="tag" style="align-self: center">Request sent</span>` : rel.state === "incoming" || rel.state === "pending" ? `<button type="button" class="bt" data-a="add">Accept friend request</button>` : `<button type="button" class="bt" data-a="add">${IC("userPlus", 15)}Add friend</button>`) : "";
+    return `<section class="card lph"><div class="lpav">${avatar(name, mine ? s.avatar_url : who?.avatar_url, 92)}<span class="lplv" aria-label="Level ${st.level}">${st.level}</span></div>
+<div class="lpw"><h1>${esc(name)}</h1><p class="mu">${meta}</p>${bio}${chips ? `<div class="lpcs">${chips}</div>` : ""}</div><div class="lpa">${act}</div></section>`;
+  };
+  const stats = () => {
+    const tile = (ic: string, label: string, val: string, sub: string, extra = "") => `<section class="card lps"><i class="tile">${DIc(ic)}</i><div><span class="mu">${label}</span><b>${val}</b><span class="mu sm">${sub}</span>${extra}</div></section>`;
+    return `<div class="lpst">${tile("points", "Total EP", st.ep.toLocaleString("en-GB"), `${st.ep_month} this month`)}
+${tile("trend", `Level ${st.level}`, `${st.level_progress}%`, `${st.ep_to_next} EP to level ${st.level + 1}`, `<span class="bar"><i style="width: ${st.level_progress}%"></i></span>`)}
+${tile("badges", "Badges", hid("achievements") ? lock : String(nBadges), `of ${p.achievements.length || "—"}`)}
+${tile("friends", "Friends", hid("follows") ? lock : String(friends?.friends.length ?? 0), mine ? `<a class="tx" href="/messages?tab=friends">Find friends</a>` : "on Eschool")}
+${tile("leaderboard", "This month", hid("rank") ? lock : p.rank != null ? `#${p.rank}` : "—", hid("rank") ? "" : p.rank != null ? `of ${p.ranked_total}${p.top_percent != null ? `, top ${p.top_percent}%` : ""}` : "Earn EP to get a place")}</div>`;
+  };
+  const coursesCard = () => card("cip", "Courses in progress", hid("progress") ? HIDDEN("Their progress") : st.courses.length ? `<ul class="lpcr">${st.courses.map((c) => {
+    const k = findCourse(c); const col = k?.color || "#4361EE";
+    const mods = k ? `${Math.round((c.progress / 100) * k.modules.length)} of ${k.modules.length} modules` : "";
+    return `<li>${k ? `<i class="tile" style="background: ${esc(col)}; color: #FFFFFF">${courseIcon(k)}</i>` : `<i class="tile">${DIc("book")}</i>`}<span class="gr"><span class="hb"><b>${esc(short(c.name))}</b><b class="pc">${c.progress}%</b></span><span class="bar"><i style="width: ${c.progress}%; background: ${esc(col)}"></i></span><span class="mu sm">${esc([c.name.match(/^Grade \d+/)?.[0], mods].filter(Boolean).join(" · "))}</span></span></li>`;
+  }).join("")}</ul>` : `<p class="mu">${mine ? "No courses started yet." : "No courses started yet."}</p>${mine ? `<a class="pill" href="/courses">Browse courses</a>` : ""}`, mine && st.courses.length ? `<a class="tx" href="/progres">Full progress</a>` : "");
+  const badgeRow = (n: number) => unlocked.slice(0, n).map((a) => `<div class="lpb">${medal({ icon: a.icon, tier: a.tier_label, tier_label: a.tier_label, unlocked: true }, 58)}<b class="bl" title="${esc(a.title)}">${esc(a.title)}</b></div>`).join("");
+  const recentBadges = () => card("rb", "Badges", hid("achievements") ? HIDDEN("Their badges") : unlocked.length ? `<div class="lpbs">${badgeRow(6)}</div>` : `<p class="mu">No badges yet.${mine ? " Pass modules and quizzes to earn your first." : ""}</p>`, `<button type="button" class="tx" data-a="tab" data-v="Badges">See all ${unlocked.length || ""}</button>`);
+  const glance = () => card("ov", "At a glance", `<ul class="lpg">${[
+    ["Modules passed", hid("progress") ? lock : String(st.modules_completed)],
+    ["Average score", hid("progress") ? lock : `${st.avg_score}%${st.score_grade ? ` <span class="mu">(${esc(st.score_grade)})</span>` : ""}`],
+    ["Courses done", hid("progress") ? lock : `${st.courses_completed} of ${st.courses_enrolled}`],
+    ["Best quiz streak", hid("streak") ? lock : plural(st.best_quiz_streak, "day")],
+    ["Best module streak", hid("streak") ? lock : plural(st.best_module_streak, "day")],
+    ["Days active", String(st.active_days)],
+  ].map(([l, v]) => `<li><span class="mu">${l}</span><b>${v}</b></li>`).join("")}</ul>`);
+  const dream = () => car ? card("dc", "Dream career", `<div class="lpdc"><span class="lpde" style="background: ${esc(car.color || "#4361EE")}1F">${esc(car.emoji || "")}</span><span class="gr"><b class="bl">${esc(car.name)}</b><span class="mu sm">${esc([car.area_label, car.training && car.years ? `${car.training}, ${car.years}` : car.training].filter(Boolean).join(" · "))}</span></span></div>${career?.readiness != null ? `<p class="hb mu sm" style="margin-top: 12px"><span>Ready for it</span><b style="color: inherit">${career.readiness}%</b></p><span class="bar"><i style="width: ${career.readiness}%"></i></span>` : ""}`, mine ? `<a class="tx" href="/careerD">Open</a>` : "")
+    : hid("career") ? card("dc", "Dream career", HIDDEN("Their dream career")) : mine ? card("dc", "Dream career", `<p class="mu">Pick the job you dream of and Eschool shows the subjects and grades it needs.</p><a class="pill" href="/careerD">Choose a career</a>`) : "";
+  const careerTab = () => {
+    if (hid("career")) return card("cr", "Dream career", HIDDEN("Their dream career"));
+    if (!car) return card("cr", "Dream career", `<p class="mu">${mine ? "Choose one in Career growth." : "Not chosen yet."}</p>${mine ? `<a class="pill" href="/careerD">Career growth</a>` : ""}`);
+    const subs = (career?.subjects ?? []).map((x) => `<li><span class="gr"><span class="hb"><b>${esc(x.name)}</b><span class="mu sm">${x.letter ? `${esc(x.letter)} now` : "Not graded yet"}${x.need_letter ? `, needs ${esc(x.need_letter)}` : ""}</span></span><span class="bar lptg"><i style="width: ${Math.min(100, x.score ?? 0)}%; background: ${(x.score ?? 0) >= (x.target ?? 0) ? "#0F7A60" : "#4361EE"}"></i>${x.target ? `<u style="left: ${x.target}%"></u>` : ""}</span></span></li>`).join("");
+    const path = (career?.path ?? []).map((x, i) => `<li${i === 0 ? ' class="on"' : ""}><i></i><b>${esc(x.title)}</b><span class="mu sm">${esc(x.sub)}</span></li>`).join("");
+    return `${card("cr", `${esc(car.emoji || "")} ${esc(car.name)}`, `${car.fact ? `<p class="mu">${esc(car.fact)}</p>` : ""}${career?.readiness != null ? `<p class="hb" style="margin-top: 12px"><span>Ready for it</span><b>${career.readiness}%</b></p><span class="bar"><i style="width: ${career.readiness}%"></i></span>` : ""}`, mine ? `<a class="tx" href="/careerD">Career growth</a>` : "")}
+${subs ? card("cs", "Subjects it needs", `<ul class="lpcr">${subs}</ul><p class="mu sm" style="margin-top: 8px">The line on each bar is the grade the career needs.</p>`) : ""}${path ? card("cp", "The way there", `<ol class="lppath">${path}</ol>`) : ""}`;
+  };
+  const badgesTab = () => hid("achievements") ? card("bd", "Badges", HIDDEN("Their badges")) : card("bd", `${plural(nBadges, "badge")} earned`, unlocked.length ? `<div class="lpbs all">${badgeRow(60)}</div>` : `<p class="mu">No badges yet.</p>`, mine ? `<a class="tx" href="/achievements">All achievements</a>` : "");
+  const rankTab = () => hid("rank") ? card("rk", "Ranking", HIDDEN("Their place on the leaderboard")) : p.rank == null ? card("rk", "Ranking", `<p class="mu">${mine ? "Earn EP this month to get a place on the leaderboard." : "Not on the leaderboard yet."}</p>`)
+    : card("rk", "Ranking", `<div class="lprk">${[[`#${p.rank}`, `of ${p.ranked_total} learners`], [p.top_percent != null ? `Top ${p.top_percent}%` : "—", "on Eschool"], [String(st.ep_month), "EP this month"], [String(st.ep_week), "EP this week"]].map(([v, l]) => `<div><b>${v}</b><span class="mu sm">${l}</span></div>`).join("")}</div>`, `<a class="tx" href="/leaderboard">Leaderboard</a>`);
   const draw = () => {
-    const act = mine ? `<a class="bt q" href="/settings">${IC("edit", 15)}Edit profile</a><a class="bt q" href="/profile?bio=1">Edit bio</a>` : rel ? (rel.state === "friends" ? `<a class="bt q" href="/messages?u=${uid}">${IC("chat", 15)}Message</a><span class="tag gt" style="align-self: center">Friends</span>` : rel.state === "requested" || rel.state === "sent" ? `<span class="tag" style="align-self: center">Request sent</span>` : rel.state === "incoming" || rel.state === "pending" ? `<button type="button" class="bt" data-a="add">Accept friend request</button>` : `<button type="button" class="bt" data-a="add">${IC("userPlus", 15)}Add friend</button>`) : "";
-    const body = tab === "Progress" ? (hid("progress") ? HIDDEN("Their progress") : card("cip", "Courses in progress", st.courses.length ? `<ul class="rl">${st.courses.map((c) => `<li><span class="gr"><b>${esc(c.name.replace(/^Grade \d+\s*/, ""))}</b></span><span class="bar" style="flex: 0 1 200px; margin: 0 12px"><i style="width: ${c.progress}%; background: #4361EE"></i></span><b style="width: 44px; text-align: right">${c.progress}%</b></li>`).join("")}</ul>` : `<p class="mu">No courses started yet.</p>`, mine ? `<a class="tx" href="/progres">Full progress</a>` : ""))
-      : tab === "Career" ? card("cr", "Dream career", career?.career ? `<p style="font-size: 17px"><b>${esc(career.career.name)}</b></p>${mine ? `<a class="tx" href="/careerD">Career growth</a>` : ""}` : hid("career") ? HIDDEN("Their dream career") : `<p class="mu">${mine ? "Choose one in Career growth." : "Not chosen yet."}</p>`)
-        : tab === "Badges" ? (hid("achievements") ? HIDDEN("Their badges") : card("bd", `${plural(p.unlocked_count, "badge")} earned`, `<div class="g4">${p.achievements.filter((a) => a.unlocked).slice(0, 24).map((a) => `<div style="text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px">${medal({ icon: a.icon, tier: a.tier_label, tier_label: a.tier_label, unlocked: true }, 56)}<b class="bl" style="font-size: 13px">${esc(a.title)}</b><span class="mu" style="font-size: 12px">${esc(a.tier_label)}</span></div>`).join("") || `<p class="mu">No badges yet.</p>`}</div>`, mine ? `<a class="tx" href="/achievements">All achievements</a>` : ""))
-          : (hid("rank") ? HIDDEN("Their place on the leaderboard") : p.rank == null ? card("rk", "Ranking", `<p class="mu">${mine ? "Earn EP this month to get a place on the leaderboard." : "Not on the leaderboard yet."}</p>`) : card("rk", "Ranking", `<div class="kpi"><div><b>#${p.rank}</b><span class="mu">of ${p.ranked_total} learners</span></div><div><b>${p.top_percent != null ? `Top ${p.top_percent}%` : "—"}</b><span class="mu">on Eschool</span></div><div><b>${st.ep_month}</b><span class="mu">EP this month</span></div></div>`, `<a class="tx" href="/leaderboard">Leaderboard</a>`));
-    main.innerHTML = (mine ? "" : back("/messages?tab=friends", "Friends")) + `<section class="card" style="display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin-bottom: 16px">${avatar(name, mine ? s.avatar_url : who?.avatar_url, 76)}<span class="gr" style="min-width: 220px"><b class="bl" style="font-size: 22px; line-height: 28px">${esc(name)}</b><span class="mu">Level ${st.level}${details?.grade_level ? `, ${esc(details.grade_level)}` : ""}${mine && details?.city ? `, ${esc(details.city)}` : ""}</span>${mine && details?.bio ? `<span style="display: block; margin-top: 4px">${esc(details.bio)}</span>` : ""}</span>
-<div class="kpi" style="flex: 0 1 auto"><div><b>${p.unlocked_count}</b><span class="mu">Badges</span></div><div><b>${hid("follows") ? IC("lock", 14) : (friends?.friends.length ?? "—")}</b><span class="mu">Friends</span></div><div><b>${st.ep.toLocaleString("en-GB")}</b><span class="mu">EP earned</span></div></div>${act}</section>
-<div class="tbs" role="group" aria-label="Sections">${tabs.map((t) => `<button type="button" class="tb" aria-pressed="${t === tab}" data-a="tab" data-v="${t}">${t}</button>`).join("")}</div>
-<div class="gm"><div class="st1">${body}</div><aside class="st1">${card("ov", "At a glance", `<ul class="rl"><li><span class="gr mu">Modules passed</span><b>${hid("progress") ? IC("lock", 14) : st.modules_completed}</b></li><li><span class="gr mu">Average score</span><b>${hid("progress") ? IC("lock", 14) : `${st.avg_score}%`}</b></li><li><span class="gr mu">Best quiz streak</span><b>${hid("streak") ? IC("lock", 14) : plural(st.best_quiz_streak, "day")}</b></li><li><span class="gr mu">Days active</span><b>${st.active_days}</b></li></ul>`)}${mine ? card("lv", `Level ${st.level}`, `<span class="bar"><i style="width: ${st.level_progress}%; background: #4361EE"></i></span><p class="mu" style="margin-top: 8px">${st.ep_to_next} EP to level ${st.level + 1}.</p>`) : ""}</aside></div>`;
+    const body = tab === "Overview" ? `<div class="gm"><div class="st1">${coursesCard()}${recentBadges()}</div><aside class="st1">${glance()}${dream()}</aside></div>`
+      : tab === "Career" ? `<div class="gm"><div class="st1">${careerTab()}</div><aside class="st1">${glance()}</aside></div>`
+        : tab === "Badges" ? badgesTab() : `<div class="gm"><div class="st1">${rankTab()}</div><aside class="st1">${glance()}</aside></div>`;
+    main.innerHTML = (mine ? "" : back("/messages?tab=friends", "Friends")) + `<div class="lp">${hero()}${stats()}<div class="tbs" role="group" aria-label="Sections">${tabs.map((t) => `<button type="button" class="tb" aria-pressed="${t === tab}" data-a="tab" data-v="${t}">${t}</button>`).join("")}</div>${body}</div>`;
   };
   draw();
   onAct(main, async (a, v) => {
-    if (a === "tab") { tab = v; draw(); }
+    if (a === "tab") { tab = v; draw(); history.replaceState(null, "", `${location.pathname}${v === "Overview" ? "" : `?tab=${v}`}`); }
     else if (a === "add") { try { const r = await api.old<{ message?: string; relationship?: Rel }>(`/api/users/${uid}/friend`, { method: "POST" }); if (r.relationship) rel = r.relationship; toast(r.message || "Friend request sent"); draw(); } catch (e) { toast(errMsg(e)); } }
   });
 }
@@ -107,11 +166,11 @@ ${P.parents.map((p) => card(`pa${p.link_id}`, `${esc(p.name)}, ${esc(p.relations
     if (sec === "appearance") {
       const k = (n: string) => `settings.${n}.${s.email}`;
       const mode = localStorage.getItem(k("themeMode")) || "light", size = localStorage.getItem(k("fontSize")) || "16";
-      return card("ap", "Appearance", `<p class="lab" style="margin-bottom: 8px">Text size</p><div class="seg" role="group" aria-label="Text size" style="width: max-content; margin: 0">${[["14", "Small"], ["16", "Normal"], ["18", "Large"]].map(([v, l]) => `<button type="button" aria-pressed="${size === v}" data-a="size" data-v="${v}">${l}</button>`).join("")}</div><p class="lab" style="margin: 16px 0 8px">Old pages' colours</p><div class="seg" role="group" aria-label="Light or dark" style="width: max-content; margin: 0">${[["light", "Light"], ["dark", "Dark"], ["auto", "Like my device"]].map(([v, l]) => `<button type="button" aria-pressed="${mode === v}" data-a="mode" data-v="${v}">${l}</button>`).join("")}</div><p class="mu" style="margin-top: 12px">Saved on this device and with your account.</p>`);
+      return card("ap", "Appearance", `<p class="lab" style="margin-bottom: 8px">Text size</p><div class="seg" role="group" aria-label="Text size" style="width: max-content; margin: 0">${[["14", "Small"], ["16", "Normal"], ["18", "Large"]].map(([v, l]) => `<button type="button" aria-pressed="${size === v}" data-a="size" data-v="${v}">${l}</button>`).join("")}</div><p class="lab" style="margin: 16px 0 8px">Light or dark</p><div class="seg" role="group" aria-label="Light or dark" style="width: max-content; margin: 0">${[["light", "Light"], ["dark", "Dark"], ["auto", "Like my device"]].map(([v, l]) => `<button type="button" aria-pressed="${mode === v}" data-a="mode" data-v="${v}">${l}</button>`).join("")}</div><p class="mu" style="margin-top: 12px">Saved on this device and with your account.</p>`);
     }
     if (sec === "account") return `${card("pt", "Privacy policy and terms", `<ul class="rl"><li><span class="gr"><b>Privacy policy</b></span><a class="pill" href="/policies#privacy">Read</a></li><li><span class="gr"><b>Terms of use</b></span><a class="pill" href="/policies#terms">Read</a></li></ul>`)}
 <form class="card" id="deF" aria-labelledby="dea"><h2 id="dea" style="margin-bottom: 8px">Take a break from Eschool</h2><p class="mu" style="margin-bottom: 12px">Your account is hidden and you're signed out. Sign in again any time to come back. Nothing is deleted.</p><label class="lab" style="max-width: 320px">Your password<input name="password" type="password" autocomplete="current-password" required></label><p class="err" role="alert" id="deE" style="margin-top: 8px"></p><div class="act2"><button class="bt" style="background: #C42B2B">${D.tap === "de" ? "Tap again to take a break" : "Take a break"}</button></div></form>`;
-    return `<p class="mu">Loading…</p>`;
+    return skLines(3);
   };
   const draw = () => {
     main.innerHTML = head("Settings", "Changes are saved to your account on every device.") + `<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; align-items: start"><nav aria-label="Settings sections" class="card" style="padding: 8px">${SECTIONS.map(([k, l, ic]) => `<button type="button" data-a="sec" data-v="${k}" aria-current="${k === sec ? "page" : "false"}" style="display: flex; gap: 10px; align-items: center; width: 100%; padding: 9px 10px; border-radius: 9px; ${k === sec ? "background: #EEF1FE; color: #2F49C9; font-weight: 600" : ""}">${IC(ic, 16)}${l}</button>`).join("")}</nav><div class="st1">${section()}</div></div>`;
@@ -150,8 +209,11 @@ ${P.parents.map((p) => card(`pa${p.link_id}`, `${esc(p.name)}, ${esc(p.relations
       else if (a === "paOk" || a === "paNo") { await api.old(`/api/student/parent-access/${v}`, { method: "POST", body: { action: a === "paOk" ? "approve" : "decline" } }); toast(a === "paOk" ? "Allowed. Your parent is told." : "Not allowed. Your parent is told."); await load(); }
       else if (a === "prYes" || a === "prNo") { await api.old(`/api/student/parent-requests/${v}/respond`, { method: "POST", body: { action: a === "prYes" ? "accept" : "decline" } }); toast(a === "prYes" ? "Linked" : "Declined"); await load(); }
       else if (a === "size" || a === "mode") {
-        const k = `settings.${a === "size" ? "fontSize" : "themeMode"}.${s.email}`; localStorage.setItem(k, v);
-        await api.old("/api/settings", { method: "POST", body: { account: { appearance: { [a === "size" ? "fontSize" : "themeMode"]: a === "size" ? Number(v) : v } } } }).catch(() => undefined);
+        if (a === "mode") setThemeMode(v as "light" | "dark" | "auto");
+        else {
+          localStorage.setItem(`settings.fontSize.${s.email}`, v);
+          await api.old("/api/settings", { method: "POST", body: { account: { appearance: { fontSize: Number(v) } } } }).catch(() => undefined);
+        }
         if (a === "size") document.documentElement.style.fontSize = `${v}px`;
         toast("Saved");
       } else return;
@@ -208,8 +270,10 @@ ${t.status !== "resolved" ? `<form id="tkAdd" style="margin-top: 14px"><label cl
 
 // ================================================================ Notifications
 type N = { id: number; title: string; message: string; time: string; read: boolean; icon: string; link: string | null; link_label: string | null; action: string; ref_id: number | null; request_status: string | null };
-export async function renderNotificationsWeb(root: HTMLElement, s: Shell) {
-  const main = learnerFrame(root, s, "", "notifications", "Notifications");
+type Frame = (root: HTMLElement, s: Shell, active: string, page: string, label: string) => HTMLElement;
+/** Notifications, inside the learner's menu, or an admin's or parent's (they have no page of their own). */
+export async function renderNotificationsWeb(root: HTMLElement, s: Shell, frame: Frame = learnerFrame) {
+  const main = frame(root, s, "", "notifications", "Notifications");
   let list: N[] = [], only = false;
   const load = async () => { const d = await api.old<N[]>("/api/notifications"); list = Array.isArray(d) ? d : []; };
   try { await load(); } catch (e) { failPage(main, "Notifications", e); return; }

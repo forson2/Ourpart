@@ -3,6 +3,7 @@
 // (/api/live-classes?mine=1). Classes are taught in the Eschool studio (/teacher-live/studio/<id>), never Zoom or Meet.
 //   /teacher-live            coming up; ?tab=past past classes; ?plan=1 plan a class (&again=<id> copies one)
 //   /teacher-live?ended=<id> how a class went
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { dt, plural } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -34,7 +35,7 @@ async function load() {
 export async function renderTeacherLiveWeb(root: HTMLElement, s: Shell) {
   const q = new URLSearchParams(location.search);
   const main = teacherFrame(root, s, "live", "/teacher-live", "Live classes");
-  main.innerHTML = `<p class="mu" aria-live="polite" style="margin-top: 12px">Loading your classes…</p>`;
+  main.innerHTML = skeleton("cards");
   try { await load(); } catch (e) { failPage(main, "Live classes", e); return; }
   const t0 = takeLater(); if (t0) toast(t0);
   if (q.get("plan")) return planPage(main, Number(q.get("again") || 0), q.get("now") === "1");

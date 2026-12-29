@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Bar } from '@/components/home/parts';
@@ -12,6 +12,7 @@ import { font, palette, statusBar, type } from '@/constants/theme';
 import { pageByKey } from '@/lib/pages';
 import { useSession } from '@/lib/session';
 import { LESSON_MAX, LESSON_MIN, listOf, loadTeaching, type Eng, type Profile } from '@/lib/teacher';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Stats = { followers: number; resources: number; rating: number; ratings: number };
 type Lesson = { rate: string; location: string; availability: string };
@@ -122,7 +123,7 @@ export default function TeachingSettings() {
         footer={<SaveBar visible={dirty} busy={busy} onSave={() => void saveLesson()} onDiscard={() => { if (saved) setV(saved); setErr(null); toast.show('Changes discarded.'); }} />}
       >
         {!p || !v ? (
-          error ? <Text style={styles.err}>{error}</Text> : <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} />
+          error ? <Text style={styles.err}>{error}</Text> : <SkeletonScreen />
         ) : (
           <Animated.View entering={FadeInDown.springify().dampingRatio(1)}>
             <Text style={styles.lead}>Your private lessons, the requests parents send you, and how your teaching profile looks.</Text>

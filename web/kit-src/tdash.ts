@@ -2,6 +2,7 @@
 // (Web-Dashboard.dc.html, and Web-Dashboard-new.dc.html for a teacher with nothing yet), from the same data as the
 // app (/api/teacher/dashboard). Money is in KES with its status; Eschool keeps 15% and pays teachers on the 1st.
 // Lessons happen only in Eschool calls, and Eschool marks a lesson taught from the call: no "Mark as taught" here.
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { dayKey, dt, hm, isOn, loadDashboard, money, plural, until, type Dashboard, type Ev } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
@@ -41,7 +42,7 @@ const S = {
 export async function renderTeacherDashboardWeb(root: HTMLElement, s: Shell) {
   S.shell = s;
   const main = teacherFrame(root, s, "dashboard", "/teacher-dashboard", "Dashboard");
-  main.innerHTML = `${hey(null)}<p class="mu" aria-live="polite" id="tdLoad" style="margin-top: 12px">Loading your dashboard…</p>`;
+  main.innerHTML = skeleton("dash");
   S.d = await loadDashboard(api);
   const [y, m] = S.d.today.split("-").map(Number);
   S.calY = y; S.calM = m; S.day = S.d.today;
@@ -100,18 +101,18 @@ function pick(d: Dashboard) {
   const todayLine = [live ? plural(live, "live class", "live classes") : "", les ? plural(les, "lesson") : "", todays.length - live - les ? plural(todays.length - live - les, "event") : ""].filter(Boolean).join(", ") || "Nothing booked";
   const chips = todays.slice(0, 3).map((x) => `<span>${esc(short12(x.start))} ${esc(x.type === "live" ? "Live class" : x.type === "lesson" ? (x.student || "").split(" ")[0] : x.title)}</span>`).join("");
   if (!next) {
-    return `<section class="pick" aria-labelledby="nx" style="background: #3451D9"><i class="pt">${ICON("live")}</i>
+    return `<section class="pick" data-nodark aria-labelledby="nx" style="background: #4361EE"><i class="pt">${ICON("live")}</i>
 <div class="p1"><p>Nothing booked yet</p><h2 id="nx">Plan your next class</h2><p>Live classes and lessons show here</p></div><div class="p2"></div>
-<div class="p3"><a href="/teacher-live" style="color: #3451D9">Plan a live class${ICON("arrowRight")}</a></div></section>`;
+<div class="p3"><a href="/teacher-live" style="color: #4361EE">Plan a live class${ICON("arrowRight")}</a></div></section>`;
   }
   const started = (dt(next.start)?.getTime() ?? 0) <= now;
   const sj = subject(next.subject || next.title);
-  const color = next.type === "live" ? "#B45309" : next.type === "lesson" ? sj.color : "#3451D9";
+  const color = "#4361EE"; // the strip is always Eschool blue
   const kind = next.type === "live" ? "Live class" : next.type === "lesson" ? "Lesson" : "Class";
   const title = next.type === "lesson" ? `${next.subject} with ${next.student}` : next.title;
   const day = dayKey(next.start) === d.today ? "" : `${new Date(dt(next.start)!).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Africa/Nairobi" })}, `;
   const act = next.type === "live" ? ["Open studio", "/teacher-live"] : next.type === "lesson" ? ["Open the lesson", "/teacher-parent?tab=lessons"] : ["Open schedule", "/teacher-schedule"];
-  return `<section class="pick" aria-labelledby="nx" style="background: ${color}"><i class="pt">${next.type === "lesson" || next.type === "live" ? sj.icon.startsWith("<svg") ? sj.icon : ICON(next.type === "live" ? "live" : "lessons") : ICON("schedule")}</i>
+  return `<section class="pick" data-nodark aria-labelledby="nx" style="background: ${color}"><i class="pt">${next.type === "lesson" || next.type === "live" ? sj.icon.startsWith("<svg") ? sj.icon : ICON(next.type === "live" ? "live" : "lessons") : ICON("schedule")}</i>
 <div class="p1"><p>${started ? "Happening now" : `Next up, ${esc(until(next.start))}`}</p><h2 id="nx">${esc(title)}</h2><p>${kind}, ${esc(day)}${esc(time12(next.start))}, ${next.minutes} minutes</p></div>
 <div class="p2"><p class="hb" style="margin-bottom: 6px"><span>Today</span><b>${esc(todayLine)}</b></p><div class="day3">${chips || `<span>Nothing else today</span>`}</div></div>
 <div class="p3"><a href="${act[1]}" style="color: ${color}">${act[0]}${ICON("arrowRight")}</a></div></section>`;
@@ -256,7 +257,7 @@ function steps(d: Dashboard): [string, boolean, string][] {
 }
 function newBanner(d: Dashboard) {
   const st = steps(d), done = st.filter((x) => x[1]).length, next = st.find((x) => !x[1]);
-  return `<section class="card" style="flex-direction: row; display: flex; align-items: center; gap: 16px; background: #4361EE; color: #FFFFFF; flex-wrap: wrap; margin-bottom: 16px"><i class="tile" style="width: 44px; height: 44px; background: rgba(255,255,255,.18); color: #FFFFFF">${ICON("profile")}</i><span class="gr"><span class="bl" style="opacity: .9">Get your first learner</span><b class="bl" style="font-size: 18px">${done === st.length ? "Your profile is ready" : "Finish your profile"}</b><span class="bl" style="opacity: .9">${done === st.length ? "Families can find you and ask for lessons." : "Three steps and families can find you."}</span></span>
+  return `<section class="card" data-nodark style="flex-direction: row; display: flex; align-items: center; gap: 16px; background: #4361EE; color: #FFFFFF; flex-wrap: wrap; margin-bottom: 16px"><i class="tile" style="width: 44px; height: 44px; background: rgba(255,255,255,.18); color: #FFFFFF">${ICON("profile")}</i><span class="gr"><span class="bl" style="opacity: .9">Get your first learner</span><b class="bl" style="font-size: 18px">${done === st.length ? "Your profile is ready" : "Finish your profile"}</b><span class="bl" style="opacity: .9">${done === st.length ? "Families can find you and ask for lessons." : "Three steps and families can find you."}</span></span>
 <span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; opacity: .9"><span>Your steps</span><span>${done} of ${st.length} done</span></span><span style="display: flex; gap: 6px">${st.map(([t, ok, h]) => `<a href="${h}" style="padding: 6px 10px; border-radius: 8px; background: ${ok ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.12)"}; color: #FFFFFF; text-decoration: none; font-size: 13px">${ok ? "✓ " : ""}${t}</a>`).join("")}</span></span>
 ${next ? `<a class="bt" style="background: #FFFFFF !important; color: #3451D9 !important; border-color: #FFFFFF" href="${next[2]}">Finish profile</a>` : `<a class="bt" style="background: #FFFFFF !important; color: #3451D9 !important; border-color: #FFFFFF" href="/teacher-profile?visitor=1">What families see</a>`}</section>`;
 }

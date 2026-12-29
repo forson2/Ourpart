@@ -63,9 +63,10 @@ with sync_playwright() as p:
     expect(pg.get_by_text("Yes! After lunch?")).to_be_visible(timeout=10000)
     shot(pg, "04_reply_arrived")
 
-    # a file through the paperclip
+    # a file through the paperclip: it opens a sheet (Photo or video, Document)
+    pg.get_by_role("button", name="Send a photo, video or file").click()
     with pg.expect_file_chooser() as fc:
-        pg.get_by_role("button", name="Send a file").click()
+        pg.get_by_text("Document", exact=True).click()
     fc.value.set_files({"name": "indices.txt", "mimeType": "text/plain", "buffer": b"a^m x a^n = a^(m+n)"})
     expect(pg.get_by_text("indices.txt")).to_be_visible(timeout=15000)
     with pg.expect_download() as dl:

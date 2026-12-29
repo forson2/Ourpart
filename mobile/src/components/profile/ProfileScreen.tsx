@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { SvgUri } from 'react-native-svg';
 import { ApiError } from '@eschool/shared';
@@ -23,6 +23,7 @@ import {
 import { useSession } from '@/lib/session';
 import { useFabRoom } from '@/components/shell/Notes';
 import { fgc } from '@/lib/appearance';
+import { SkeletonRows, SkeletonScreen } from '@/components/Skeleton';
 
 type LTab = 'overview' | 'career' | 'badges' | 'leaders';
 type TTab = 'uploads' | 'live' | 'ratings';
@@ -77,7 +78,7 @@ export function ProfileScreen({ id, tab }: { id?: number; tab?: boolean }) {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={palette.blue} />}
       >
-        {!page && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+        {!page && !error ? <SkeletonScreen /> : null}
         {error ? (
           <View style={styles.error} accessibilityRole="alert">
             <Text style={styles.errorText}>{error}</Text>
@@ -561,7 +562,7 @@ function FriendsSheet({ open, uid, first, onClose, onChanged }: {
         ))}
       </ScrollView>
       {err ? <Text style={styles.errorText}>{err}</Text> : null}
-      {!data && !err ? <ActivityIndicator color={palette.blue} style={{ margin: 20 }} /> : null}
+      {!data && !err ? <SkeletonRows rows={3} /> : null}
       <ScrollView style={{ maxHeight: 380 }}>
         {data && !list.length ? <Text style={[styles.meta, { textAlign: 'center', paddingVertical: 20 }]}>{empty}</Text> : null}
         {list.map((p) => (
@@ -616,7 +617,7 @@ function Tile({ icon, color, bg, value, label, sub }: { icon: IconName; color: s
 }
 
 function ProgressTab({ d, own, onSeeAll }: { d: LearnerData | null; own: boolean; onSeeAll: () => void }) {
-  if (!d) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!d) return <SkeletonRows rows={3} />;
   if (d.hidden?.includes('progress')) return <Empty icon="lock" text="This learner keeps their level and EP private." />;
   if (!d.has_data) {
     return (
@@ -696,7 +697,7 @@ function MiniBadge({ a }: { a: Achievement }) {
 }
 
 function BadgesTab({ d }: { d: LearnerData | null }) {
-  if (!d) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!d) return <SkeletonRows rows={3} />;
   if (d.hidden?.includes('achievements')) return <Empty icon="lock" text="This learner keeps their achievements private." />;
   const earned = d.achievements.filter((a) => a.unlocked);
   const next = d.achievements.filter((a) => !a.unlocked && a.percent > 0).sort((a, b) => b.percent - a.percent).slice(0, 8);
@@ -733,7 +734,7 @@ function CareerTab({ uid, first }: { uid: number; first: string }) {
     api.old<CareerData>(`/api/career/profile/${uid}`).then(setD).catch(() => setErr(true));
   }, [api, uid]);
   if (err) return <Empty icon="alert" text="Couldn’t load the career right now." />;
-  if (!d) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!d) return <SkeletonRows rows={3} />;
   if (!d.career) {
     return d.own
       ? <Empty icon="target" text="You haven’t chosen a dream career yet."><PillButton label="Choose my career" onPress={() => router.push('/career')} /></Empty>
@@ -810,7 +811,7 @@ function LeadersTab({ uid }: { uid: number }) {
       </View>
       <Pressable onPress={() => router.push('/leaderboard')} accessibilityRole="link"><Text style={styles.link}>Ranked by EP earned this month · Full leaderboard</Text></Pressable>
       {err ? <Empty icon="alert" text={err} /> : null}
-      {!d && !err ? <ActivityIndicator color={palette.blue} style={{ margin: 30 }} /> : null}
+      {!d && !err ? <SkeletonRows rows={3} /> : null}
       {d && !d.entries.length ? <Empty icon="trophy" text="Nobody has earned EP this month yet." /> : null}
       {d?.entries.length ? (
         <Surface style={{ paddingVertical: 4 }}>
@@ -841,7 +842,7 @@ function UploadsTab({ uid }: { uid: number }) {
   useEffect(() => {
     api.old<{ resources: { id: number; title: string; category?: string }[] }>(`/api/resources/user/${uid}`).then((d) => setList(d.resources || [])).catch(() => setList([]));
   }, [api, uid]);
-  if (!list) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!list) return <SkeletonRows rows={3} />;
   if (!list.length) return <Empty icon="image" text="No uploads yet" />;
   return (
     <Surface style={{ paddingVertical: 4 }}>
@@ -869,7 +870,7 @@ function LiveTab({ uid, own }: { uid: number; own: boolean }) {
       a.s !== b.s ? order[a.s] - order[b.s] : a.s === 'ended' ? Date.parse(b.c.scheduled_at) - Date.parse(a.c.scheduled_at) : Date.parse(a.c.scheduled_at) - Date.parse(b.c.scheduled_at));
   }, [list]);
   if (err) return <Empty icon="alert" text={err} />;
-  if (!list) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!list) return <SkeletonRows rows={3} />;
   if (!list.length) return <Empty icon="video" text={own ? 'You haven’t scheduled a live class yet. Your classes show here for learners.' : 'No live classes yet. Follow this teacher to hear when they schedule one.'} />;
   const up = sorted.filter((x) => x.s !== 'ended').length;
   const peak = Math.max(0, ...list.map((c) => Number(c.peak_viewers) || 0));
@@ -930,7 +931,7 @@ function RatingsTab({ uid, own, toast }: { uid: number; own: boolean; toast: Toa
     void load();
   }, [load]);
   if (err) return <Empty icon="alert" text={err} />;
-  if (!rt) return <ActivityIndicator color={palette.blue} style={{ margin: 30 }} />;
+  if (!rt) return <SkeletonRows rows={3} />;
   const submit = async () => {
     if (!stars) { toast.show('Please pick a star rating first.', true); return; }
     setBusy(true);
@@ -1030,7 +1031,7 @@ function RatingsTab({ uid, own, toast }: { uid: number; own: boolean; toast: Toa
 const styles = StyleSheet.create({
   error: { backgroundColor: palette.dangerSoft, borderRadius: 16, padding: 16, gap: 12, alignItems: 'flex-start', marginTop: 12 },
   errorText: { fontFamily: font.textMedium, fontSize: 14, lineHeight: 20, color: palette.danger },
-  hero: { marginTop: 8, borderRadius: 16, paddingVertical: 28, paddingHorizontal: 20, backgroundColor: isDark ? '#232B52' : '#14193B', overflow: 'hidden' },
+  hero: { marginTop: 8, borderRadius: 16, paddingVertical: 28, paddingHorizontal: 20, backgroundColor: isDark ? '#16161B' : '#14193B', overflow: 'hidden' },
   heroMark: { position: 'absolute', width: 180, height: 180, borderRadius: 24, right: -70, top: -80, backgroundColor: '#4361EE', opacity: 0.35, transform: [{ rotate: '45deg' }] },
   heroBadge: { fontFamily: font.textSemi, fontSize: 12, lineHeight: 16, color: '#F9B233', marginTop: 8, textAlign: 'center' },
   heroNote: { fontFamily: font.text, fontSize: 12, lineHeight: 16, color: '#C3CAEB', textAlign: 'center', marginTop: 2 },

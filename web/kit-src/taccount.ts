@@ -7,6 +7,8 @@
 // Eschool keeps 15% and pays on the 1st.
 //   /teacher-settings?s=profile|teaching|earnings|notifications|security|privacy|appearance|policies|visible
 //   /teacher-support?tab=tickets|questions|contact  ?t=<ticket>      /notifications      /search?q=
+import { setThemeMode } from "./theme";
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { TEACHER_CATEGORIES, TEACHER_FAQ, TEACHER_PRIORITIES, statusOf, type Ticket } from "@/lib/support";
 import { getCourses } from "@/lib/courses";
 import { listOf, money, plural, type Eng, type Profile } from "@/lib/teacher";
@@ -104,8 +106,9 @@ ${card("spD", "Search and data", `<ul class="rl"><li><span class="gr"><b>Show me
     }
     if (sec === "appearance") {
       const k = (n: string) => `settings.${n}.${s.email}`;
-      const mode = localStorage.getItem(k("themeMode")) || "light", size = localStorage.getItem(k("fontSize")) || "16";
-      const th = (v: string, l: string, bg: string) => `<button type="button" data-a="mode" data-v="${v}" aria-pressed="${mode === v}" style="border: ${mode === v ? "2px solid #4361EE" : "1px solid #E1E5EF"}; border-radius: 12px; padding: 8px; background: #FFFFFF; width: 140px; cursor: pointer"><span style="display: block; height: 52px; border-radius: 8px; background: ${bg}; border: 1px solid #E1E5EF"></span><b class="bl" style="margin-top: 8px">${l}</b></button>`;
+      const m0 = localStorage.getItem(k("themeMode")) || "light", size = localStorage.getItem(k("fontSize")) || "16";
+      const mode = m0 === "auto" ? "system" : m0;
+      const th = (v: string, l: string, bg: string) => `<button type="button" data-a="mode" data-v="${v}" aria-pressed="${mode === v}" style="border: ${mode === v ? "2px solid #4361EE" : "1px solid #E1E5EF"}; border-radius: 12px; padding: 8px; background: #FFFFFF; width: 140px; cursor: pointer"><span data-nodark style="display: block; height: 52px; border-radius: 8px; background: ${bg}; border: 1px solid #E1E5EF"></span><b class="bl" style="margin-top: 8px">${l}</b></button>`;
       return `${card("saT", "Theme", `<div style="display: flex; gap: 12px; flex-wrap: wrap">${th("light", "Light", "#F4F6FB")}${th("dark", "Dark", "#131A2E")}${th("system", "Same as device", "linear-gradient(90deg, #F4F6FB 50%, #131A2E 50%)")}</div>`)}
 ${card("saS", "Text size", `<div class="seg" role="group" aria-label="Text size" style="width: max-content; margin: 0 0 12px">${[["14", "Small"], ["16", "Default"], ["18", "Large"], ["20", "Extra large"]].map(([v, l]) => `<button type="button" aria-pressed="${size === v}" data-a="size" data-v="${v}">${l}</button>`).join("")}</div><p style="font-size: ${size}px">This is how your pages will look.</p>`)}`;
     }
@@ -113,7 +116,7 @@ ${card("saS", "Text size", `<div class="seg" role="group" aria-label="Text size"
       return `${card("plT", "Teacher terms of service", `<ul class="rl">${["Lessons happen in Eschool calls, never Zoom or Meet.", "Families pay Eschool. Eschool pays you once a month and keeps 15%.", "If you stop teaching a family, lessons not taught are refunded."].map((t) => `<li style="min-height: 0; padding: 9px 0">${IC("check", 16)}<span class="gr">${t}</span></li>`).join("")}</ul><a class="bt q" style="margin-top: 12px" href="/policies#terms">Read the full terms</a>`)}
 ${card("plP", "Privacy policy", `<p class="mu" style="margin-bottom: 12px">What Eschool keeps about you, who sees it and how long it is kept.</p><a class="bt q" href="/policies#privacy">Read the privacy policy</a>`)}`;
     }
-    return `<p class="mu">Loading…</p>`;
+    return skLines(3);
   };
   const draw = () => {
     main.innerHTML = head("Settings", `Your profile is ${D.pct}% complete.`) + `<div style="display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: start"><nav aria-label="Settings sections" style="display: grid; gap: 2px">${SECTIONS.map(([k, l, ic]) => `<button type="button" data-a="sec" data-v="${k}" aria-current="${k === sec ? "page" : "false"}" style="display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; border: ${k === sec ? "1px solid #E1E5EF" : "1px solid transparent"}; background: ${k === sec ? "#FFFFFF" : "transparent"}; color: ${k === sec ? "#3451D9" : "#191E33"}; font-weight: ${k === sec ? 650 : 500}; text-align: left; cursor: pointer">${IC(ic, 16)}${l}</button>`).join("")}</nav><div class="st1">${section()}</div></div>`;
@@ -163,8 +166,11 @@ ${card("plP", "Privacy policy", `<p class="mu" style="margin-bottom: 12px">What 
         await api.old("/api/account/devices/signout-others", { method: "POST" }).catch(() => undefined);
         location.href = "/logout"; return;
       } else if (a === "size" || a === "mode") {
-        try { localStorage.setItem(`settings.${a === "size" ? "fontSize" : "themeMode"}.${s.email}`, v); } catch { /* private window */ }
-        await api.old("/api/settings", { method: "POST", body: { account: { appearance: { [a === "size" ? "fontSize" : "themeMode"]: a === "size" ? Number(v) : v } } } }).catch(() => undefined);
+        if (a === "mode") setThemeMode(v as "light" | "dark" | "system");
+        else {
+          try { localStorage.setItem(`settings.fontSize.${s.email}`, v); } catch { /* private window */ }
+          await api.old("/api/settings", { method: "POST", body: { account: { appearance: { fontSize: Number(v) } } } }).catch(() => undefined);
+        }
         if (a === "size") document.documentElement.style.fontSize = `${v}px`;
         toast("Saved");
       } else return;

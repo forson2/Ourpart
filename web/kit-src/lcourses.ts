@@ -7,6 +7,7 @@
 //
 // Addresses: /courses (Browse), ?tab=mine, ?tab=quizzes, ?c=<course>, ?c=<course>&m=<module>,
 // ?c=<course>&m=<module>&test=1, ?quiz=<course> or ?quiz=daily.
+import { skLines, skeleton } from "../src/lib/skeleton";
 import {
   cloneState, completeModule, dailyDone, enroll, finishCourse, finishCourseQuiz, finishDaily, getCourse, getCourses, getDailyQuiz,
   isLocked, moduleTitle, optionOrder, passMark, quizLock, quizStreak, save, shuffled, startCourseQuiz, stateFrom, submitModule,
@@ -51,7 +52,7 @@ let main: HTMLElement;
 
 export async function renderCoursesWeb(root: HTMLElement, s: Shell) {
   main = learnerFrame(root, s, "courses", "/courses", "Courses");
-  main.innerHTML = head("Courses", "Lessons, practice and quizzes for your subjects.") + `<p class="mu" aria-live="polite">Loading your courses…</p>`;
+  main.innerHTML = skeleton("cards");
   try {
     const [storage, list] = await Promise.all([
       api.old<{ items: Record<string, string | null> }>("/api/storage").catch(() => ({ items: {} as Record<string, string | null> })),

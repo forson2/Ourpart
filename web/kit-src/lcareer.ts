@@ -4,6 +4,7 @@
 // (/api/career/mission, one try each), the interest test (saved in the account, /api/career/test-done) and saved
 // careers. The dream career is the one in the learner's profile (/api/profile/details).
 //   /careerD  ?tab=mine|explore|missions|insights|test   ?job=<key> a career   ?compare=<key>,<key>   ?change=1
+import { skLines, skeleton } from "../src/lib/skeleton";
 import { getCourses, stateFrom } from "@/lib/courses";
 import { FIELDS, QUESTIONS, careerGrades, resultKey, savedKey, testResult, type CareerPublic, type CareerState, type Mission, type SavedTest, type Subject } from "@/lib/career";
 
@@ -195,7 +196,7 @@ function draw(main: HTMLElement) {
 export async function renderCareerWeb(root: HTMLElement, s: Shell) {
   C.s = s;
   const main = learnerFrame(root, s, "career", "careerD", "Career growth");
-  main.innerHTML = head("Career growth", "") + `<p class="mu" aria-live="polite">Loading…</p>`;
+  main.innerHTML = skeleton("split");
   const t = new URLSearchParams(location.search).get("tab") as Tab | null;
   if (t && ["mine", "explore", "missions", "insights", "test"].includes(t)) C.tab = t;
   try { await load(); } catch (e) { failPage(main, "Career growth", e); return; }

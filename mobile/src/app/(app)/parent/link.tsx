@@ -13,7 +13,7 @@ import { Kid, Tile } from '@/components/parent/parts';
 import { Toggle, useToast } from '@/components/settings/kit';
 import { font, palette, radii, statusBar, type } from '@/constants/theme';
 import { useSession } from '@/lib/session';
-import { Reveal } from '@/components/motion';
+import { celebrate, Reveal } from '@/components/motion';
 import { fgc } from '@/lib/appearance';
 
 type Student = { id: number; name: string; email_masked?: string; avatar_url?: string | null; grade?: string | null; school?: string | null };
@@ -235,6 +235,7 @@ export default function LinkChild() {
       setDone(`${name}'s account is now linked to yours, and you have both been notified. You can follow their progress and change what you see on My Children.`);
       setDir(1);
       setStep(6);
+      celebrate();
       loadCounts();
     } catch (e) {
       const s = status(e);

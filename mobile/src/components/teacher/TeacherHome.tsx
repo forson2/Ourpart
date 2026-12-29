@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Polygon, Polyline } from 'react-native-svg';
@@ -24,8 +24,9 @@ import {
   ago, allEvents, dayKey, dt, evColor, evTitle, fmt, hm, isOn, loadDashboard, money, plural, scoreWord, trend, until,
   type Dashboard, type Ev, type Todo,
 } from '@/lib/teacher';
-import { Tap } from '@/components/motion';
-import { fgc } from '@/lib/appearance';
+import { CountText, Rise, Tap } from '@/components/motion';
+import { fgc, STRIP } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 const go = (to: string) => {
   tap('light');
@@ -137,7 +138,7 @@ export function TeacherHome() {
         </Animated.View>
 
         <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }, sheet]}>
-          {!d && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+          {!d && !error ? <SkeletonScreen /> : null}
           {error ? (
             <View style={styles.errorBox} accessibilityRole="alert">
               <Text style={styles.errorText}>{error}</Text>
@@ -146,14 +147,14 @@ export function TeacherHome() {
           ) : null}
           {d ? (
             <>
-              <Kpis d={d} />
-              <Week d={d} now={now} />
-              <ToDo d={d} setD={setD} onForm={setForm} onError={(m) => toast.show(m, true)} />
-              <Score d={d} />
-              <Learners d={d} onForm={setForm} />
-              <Feed d={d} />
-              <Earnings d={d} />
-              <Ratings d={d} />
+              <Rise index={0}><Kpis d={d} /></Rise>
+              <Rise index={1}><Week d={d} now={now} /></Rise>
+              <Rise index={2}><ToDo d={d} setD={setD} onForm={setForm} onError={(m) => toast.show(m, true)} /></Rise>
+              <Rise index={3}><Score d={d} /></Rise>
+              <Rise index={4}><Learners d={d} onForm={setForm} /></Rise>
+              <Rise index={5}><Feed d={d} /></Rise>
+              <Rise index={6}><Earnings d={d} /></Rise>
+              <Rise index={7}><Ratings d={d} /></Rise>
             </>
           ) : null}
         </Animated.View>
@@ -284,7 +285,7 @@ function Kpis({ d }: { d: Dashboard }) {
           <View style={styles.kpiHead}>
             <Text style={styles.kpiLabel} numberOfLines={2}>{x.label}</Text>
           </View>
-          <Text style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit>{x.value}</Text>
+          <CountText style={styles.kpiValue} numberOfLines={1} adjustsFontSizeToFit text={x.value} />
           {x.sub.map((s, i) => (
             <Text key={i} style={[styles.kpiSub, s.tone === 'up' && { color: fgc('#14713A') }, s.tone === 'down' && { color: isDark ? '#F9B233' : '#7A4B00' }]} numberOfLines={2}>{s.text}</Text>
           ))}
@@ -772,11 +773,11 @@ const styles = StyleSheet.create({
   date: { fontFamily: font.textSemi, fontSize: 14, color: palette.inkMuted, marginTop: 22 },
   hello: { ...type.hero, marginTop: 24 },
   lead: { fontFamily: font.text, fontSize: 16, lineHeight: 24, color: palette.inkSoft, marginTop: 4 },
-  nextCard: { marginTop: 24, padding: 20, borderRadius: 16, backgroundColor: isDark ? '#232B52' : '#14193B', gap: 4 },
+  nextCard: { marginTop: 24, padding: 20, borderRadius: 16, backgroundColor: STRIP.bg, gap: 4 },
   nextTitle: { fontFamily: font.display, fontSize: 22, lineHeight: 28, color: '#FFFFFF' },
-  nextMeta: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#C3CAEB' },
-  nextBtn: { marginTop: 16, height: 48, borderRadius: 12, backgroundColor: '#F9B233', alignItems: 'center', justifyContent: 'center' },
-  nextBtnText: { fontFamily: font.textSemi, fontSize: 16, color: '#14193B' },
+  nextMeta: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: STRIP.soft },
+  nextBtn: { marginTop: 16, height: 48, borderRadius: 12, backgroundColor: STRIP.btn, alignItems: 'center', justifyContent: 'center' },
+  nextBtnText: { fontFamily: font.textSemi, fontSize: 16, color: STRIP.ink },
   quickRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
   quick: { flex: 1, alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 6, borderRadius: 16, backgroundColor: palette.surface },
   quickIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: palette.blueSoft, alignItems: 'center', justifyContent: 'center' },
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
   ev: { borderLeftWidth: 3, paddingLeft: 10, paddingVertical: 2 },
   evTitle: { fontFamily: font.textBold, fontSize: 14, color: palette.ink },
   next: { flexDirection: 'row', gap: 12, alignItems: 'center', marginTop: 10, padding: 12, borderRadius: 16, backgroundColor: palette.paper },
-  nextKicker: { fontFamily: font.textSemi, fontSize: 12, lineHeight: 16, color: '#F9B233' },
+  nextKicker: { fontFamily: font.textSemi, fontSize: 12, lineHeight: 16, color: STRIP.soft },
   nextWhen: { fontFamily: font.textBold, fontSize: 13, color: palette.blue },
   icTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   itemTitle: { fontFamily: font.textBold, fontSize: 15, lineHeight: 20, color: palette.ink },
@@ -842,7 +843,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: palette.blueSoft },
   chipText: { fontFamily: font.textBold, fontSize: 13, color: palette.inkSoft },
   bad: { fontFamily: font.textSemi, fontSize: 13.5, color: palette.danger, marginTop: 8 },
-  scoreCard: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#232B52' : '#14193B', gap: 4 },
+  scoreCard: { padding: 20, borderRadius: 16, backgroundColor: isDark ? '#16161B' : '#14193B', gap: 4 },
   scoreNum: { fontFamily: font.display, fontSize: 48, lineHeight: 52, color: '#FFFFFF' },
   scoreText: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#C3CAEB' },
   scorePart: { fontFamily: font.textSemi, fontSize: 14, color: '#FFFFFF' },

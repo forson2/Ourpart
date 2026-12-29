@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming,
 } from 'react-native-reanimated';
@@ -20,6 +20,7 @@ import { Tag as KitTag, Thread } from '@/components/kit';
 import { ScreenHeader } from '@/components/home/ScreenHeader';
 import { useFabRoom } from '@/components/shell/Notes';
 import { bgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 /** One course: what it covers, the learner's progress, and its modules in order (later ones open as earlier ones are done). */
 export default function CourseScreen() {
@@ -53,7 +54,7 @@ export default function CourseScreen() {
             <PillButton label="Try again" tone="soft" onPress={reload} />
           </View>
         ) : (
-          <ActivityIndicator color={palette.blue} style={{ marginTop: 60 }} />
+          <SkeletonScreen />
         )}
       </View>
     );

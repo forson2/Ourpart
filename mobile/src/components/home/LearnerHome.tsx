@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,7 @@ import { useEntrance } from '@/components/auth/useEntrance';
 import { Avatar, Bar, IconBadge, PillButton, SectionTitle, Surface } from '@/components/home/parts';
 import { PersonRow } from '@/components/home/PersonRow';
 import { Icon, fromFa, type IconName } from '@/components/Icon';
-import { font, palette, statusBar, type, isDark } from '@/constants/theme';
+import { font, palette, statusBar, type } from '@/constants/theme';
 import {
   courseStatus,
   coursesToShow,
@@ -36,7 +36,8 @@ import { Note, Thread } from '@/components/kit';
 import { Wordmark } from '@/components/brand/Logo';
 import { COURSES } from '@/constants/courses';
 import { useFabRoom } from '@/components/shell/Notes';
-import { fgc } from '@/lib/appearance';
+import { fgc, STRIP } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -270,7 +271,7 @@ export function LearnerHome() {
         </Animated.View>
 
         <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 32 }, sheet]}>
-          {!data && !error ? <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} /> : null}
+          {!data && !error ? <SkeletonScreen /> : null}
           {error ? (
             <View style={styles.errorBox} accessibilityRole="alert">
               <Text style={styles.errorText}>{error}</Text>
@@ -975,13 +976,13 @@ const styles = StyleSheet.create({
   gsStripCount: { fontFamily: font.text, fontSize: 14, color: palette.inkSoft },
   quote: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: palette.inkSoft, marginTop: 8 },
   sheet: { flex: 1, paddingHorizontal: 24, paddingTop: 24 },
-  resume: { backgroundColor: isDark ? '#232B52' : '#14193B', borderRadius: 16, padding: 20, overflow: 'hidden', marginBottom: 24 },
-  resumeMark: { position: 'absolute', top: -40, right: -30, width: 120, height: 120, borderRadius: 16, backgroundColor: palette.blue, transform: [{ rotate: '45deg' }], opacity: 0.9 },
-  resumeKicker: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#C3CAEB' },
+  resume: { backgroundColor: STRIP.bg, borderRadius: 16, padding: 20, overflow: 'hidden', marginBottom: 24 },
+  resumeMark: { position: 'absolute', top: -40, right: -30, width: 120, height: 120, borderRadius: 16, backgroundColor: '#FFFFFF', transform: [{ rotate: '45deg' }], opacity: 0.12 },
+  resumeKicker: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: STRIP.soft },
   resumeTitle: { fontFamily: font.display, fontSize: 22, lineHeight: 28, color: '#FFFFFF', marginTop: 4, maxWidth: '78%' },
-  resumeMeta: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: '#C3CAEB', marginTop: 16 },
-  resumeBtn: { height: 48, borderRadius: 12, backgroundColor: palette.amber, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
-  resumeBtnText: { fontFamily: font.textSemi, fontSize: 16, color: '#14193B' },
+  resumeMeta: { fontFamily: font.text, fontSize: 14, lineHeight: 20, color: STRIP.soft, marginTop: 16 },
+  resumeBtn: { height: 48, borderRadius: 12, backgroundColor: STRIP.btn, alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  resumeBtnText: { fontFamily: font.textSemi, fontSize: 16, color: STRIP.ink },
   strength: { padding: 16, borderRadius: 16, backgroundColor: palette.surface },
   strengthTop: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingBottom: 16, marginBottom: 8, borderBottomWidth: 1, borderBottomColor: palette.line },
   gradeBox: { width: 72, height: 72, borderRadius: 12, backgroundColor: palette.blueSoft, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

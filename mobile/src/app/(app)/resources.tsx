@@ -17,6 +17,7 @@ import { useSession } from '@/lib/session';
 import { Tap } from '@/components/motion';
 import { useFabRoom } from '@/components/shell/Notes';
 import { bgc, fgc } from '@/lib/appearance';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Filters = { tab: Tab; search: string; grade: string; sort: Sort };
 type State = { key: string; items: Resource[]; total: number; hasMore: boolean };
@@ -186,7 +187,7 @@ export default function ResourcesScreen() {
 
   const empty = () => {
     if (error) return <Empty icon="alert" title="Couldn’t load resources" text="Check your connection and try again." action="Try again" onAction={refresh} />;
-    if (!current) return <ActivityIndicator color={palette.blue} style={{ marginTop: 40 }} />;
+    if (!current) return <SkeletonScreen />;
     if (filtersOn) return <Empty icon="search" title="No matching resources" text="Try a different word or clear the filters." action="Clear filters" onAction={clear} />;
     if (f.tab === 'saved') return <Empty icon="bookmark" title="Nothing saved yet" text="Tap the bookmark on any resource to keep it here. Saved items follow your account on every device." />;
     if (f.tab === 'all') return <Empty icon="book" title="No resources yet" text="When Eschool adds videos, notes or papers, they appear here." />;

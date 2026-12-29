@@ -469,7 +469,35 @@ Compared with the old site by `e2e/parity/learner_pages.py` (PHONE=1 for phones)
 image runs `node server.js`, with `public/` and `.next/static` copied next to it. The image used to carry the whole
 node_modules (tens of thousands of files), which on a slow hard disk took hours to save and could fail.
 
+### Motion and skeleton screens
+
+- **No "Loading…" text.** Every page drawn from the new designs shows a skeleton screen while its data loads: grey
+  shapes in the page's own layout with a soft shimmer (`web/src/lib/skeleton.ts`: dashboard, table, cards, split,
+  chat, form, profile and list layouts, plus the whole frame on first paint, drawn by the server in `kitPage`).
+  The app does the same with `mobile/src/components/Skeleton.tsx` (`SkeletonScreen`, `SkeletonRows`) in place of
+  the page spinners; button spinners stay.
+- **Motion with a job** (`web/public/legacy/kit/motion.css`, `web/kit-src/motion.ts`): when real content first replaces
+  the skeleton, cards rise in one after another, rows cascade, progress bars grow and big numbers count up; later
+  redraws after a tap stay still. Toasts, menus, "Are you sure?" panels and forms slide open; buttons ease down when
+  pressed and cards lift on hover; an unread bell rings once and its dot pulses; a live class pulses; today's date
+  gets a soft ring. A short confetti burst marks real wins: a reward given, a goal set, a child linked, an EP swap,
+  a lesson request accepted. In the app: home sections rise in (`Rise`), stat numbers count up (`CountText`) and
+  the same wins get confetti (`celebrate()`, drawn by `ConfettiHost` in the root layout).
+- Everything respects the device's "reduce motion" setting: no rise, no count, no confetti, still skeletons.
+
 ### Website: the parent area
+
+**New design (now the default).** Every parent page is drawn in the browser from the parent design's website screens
+(`web/kit-src/ppages.ts`, frame `pframe.ts`): Dashboard, My children (with "What I can see" and Unlink after "Are you
+sure?"), Plans and payments (`/parent-children?tab=plans`, M-Pesa code, KES with status), Messages, Progress (a lock
+and "Hidden" when grades aren't shared), Teachers and Lessons (`/parent-teacher?tab=lessons`; pay only after the
+teacher accepts; withdraw and end lessons after "Are you sure?"), Goals and rewards (Eschool measures, the parent
+marks the reward as given), Manage learner (rules save and the child is told; pause), Link a child (the child agrees),
+Settings and Help. They use the same `/api/parent/...`, `/api/tutoring...` and `/api/complaints...` addresses as the
+app; the dashboard reads the old page's values with `X-Eschool-Context`. The original pages are still at `?old=1`,
+so `e2e/parity/parent_pages.py` no longer matches; `e2e/test_web_parent.py` tests the new pages.
+
+**Before:**
 
 The old parent pages (/parent-dashboard, /parent-children, /parent-progress, /parent-goals, /parent-controls,
 /parent-message, /parent-teacher, /parent-link, /parent-settings, /parent-support) are drawn from live data on the
@@ -498,6 +526,15 @@ a new teacher on empty databases (a few pixels move between runs: an animation c
 As on the old site, only Eschool adds learning resources, so a teacher's upload page sends them to Lesson requests.
 
 ### Website: the admin area
+
+**New design (now the default).** All twelve admin pages are drawn from the admin design's website screens
+(`web/kit-src/apages.ts`, `apages2.ts`): Overview, Messages, Support, Users, Payments, Live classes with the class and
+lesson report (`/admin-live?report=ID&kind=class|lesson`), Learning planner (plan a day, write questions, drafts,
+career of the week, reminders), Resources (edit, bulk, upload), Reviews and community (warnings, harsh words),
+Announcements (write, preview, review, withdraw), Activity log and Settings. The originals are at `?old=1`.
+`e2e/test_web_admin.py` tests them.
+
+**Before:**
 
 The old admin pages (/admin-dashboard, /admin-users, /admin-payments, /admin_resources, /admin-live, /admin-planner,
 /admin-reviews, /admin_messages, /admin_support, /admin-announcements, /admin-activity, /admin-settings) are rendered
@@ -714,6 +751,33 @@ groups (Overview, People, Money, Content, Help desk, Account) with its numbers, 
   this phone; Add account signs in with another account's email and password (the old checks and limits). The list is
   the old site's `eschool_accounts` cookie: the app keeps it itself and sends it in an `X-Eschool-Cookie` header,
   because the app has no browser cookie jar on the web (`backend/app/legacy/routes.py`, only that one cookie).
+
+## Dashboards (Dec 2026)
+
+- The long strip at the top of every dashboard (learner, teacher, parent, admin; website and app) is always Eschool blue (#4361EE) with a white button, in light and dark.
+- Learner website dashboard: strip, four numbers, then Quick actions · My courses · Academic strength, then Goals · Calendar · Points this week, then Recent activity across the page (six items, three across). Three columns from 1000px wide, two below that, one on a phone. The page scrolls; the side menu stays put. Friends are on the Friends page (the dashboard card was dropped to match the design).
+- Its loading skeleton has the same shapes (`skLearnerDash`, `skPick`, `skStats`, `skCard` in `web/src/lib/skeleton.ts`), so nothing jumps when the data arrives.
+
+## Learner profile (website)
+
+- Header with picture, level, bio (or a link to add one) and chips for dream career, place this month and best streak; Edit profile / Edit bio, or Message / Add friend for visitors.
+- Five numbers: total EP, level progress, badges, friends, place this month. Anything the learner hides shows a lock and "Hidden".
+- Tabs: Overview (courses with their icons and modules, recent badges, at a glance, dream career), Career (readiness, subjects it needs against the grade needed, the way there), Badges, Ranking.
+
+## Light and dark screens
+
+- **Dark is true black** (Dec 2026): the page is pure black (#000), cards near-black (#0F0F11) with quiet grey lines; the blue strips, buttons and course colours stay as they are. Saves battery on OLED phone screens.
+- **Website:** every new-design page (learner, teacher, parent, admin) has a dark look. Admins and parents now have their own Notifications page in the new design too. Choose it in Settings → Light or dark (Light, Dark or System). The dark colours are made from the light ones when the kit is built (`web/kit-src/darkmap.ts`, `make-dark.ts`), so a new page gets a dark look by itself. The choice is kept per account on that browser.
+- **App:** Settings → Appearance (Light, Dark or Auto). Dark text on amber buttons stays dark (`ON_BRIGHT` in `mobile/src/lib/appearance.ts`).
+- Opening another role's tab in the app (an old link) now takes you to your own home.
+
+## Files in messages
+
+- Send pictures, videos (up to 25 MB), voice notes and other sound, PDF, Word, Excel, PowerPoint and text files (up to 10 MB), up to 60 files an hour.
+- **Website:** paperclip (pick several, up to 10 at once), drag and drop, or paste a picture. Each file shows a progress bar with Stop, Try again and Remove. The mic button records a voice note (up to 5 minutes). Pictures open in a viewer with previous and next; videos and sound play in the chat; documents have Open and Download.
+- **App:** paperclip → Photo or video, Take a photo, or Document. The mic button records a voice note. Pictures open full screen with Share; voice notes and sound play in the chat.
+- Notifications say "New photo", "New voice note", "New video" or "New file".
+- Sound and video files can be skipped through (the server answers range requests).
 
 ## Things that work differently on purpose
 

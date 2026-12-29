@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@eschool/shared';
 
@@ -12,6 +12,7 @@ import { font, palette, statusBar } from '@/constants/theme';
 import type { Person } from '@/lib/learner';
 import { useSession } from '@/lib/session';
 import { useFabRoom } from '@/components/shell/Notes';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 /** Find other learners by name and send friend requests (the old dashboard's Friends card, full size). */
 export default function Friends() {
@@ -66,7 +67,7 @@ export default function Friends() {
           style={styles.input}
         />
       </View>
-      {people === null ? <ActivityIndicator color={palette.blue} style={{ marginTop: 32 }} /> : null}
+      {people === null ? <SkeletonScreen /> : null}
       {people ? (
         <FlatList
           data={people}

@@ -670,7 +670,7 @@ const styles = StyleSheet.create({
   h1: { ...type.hero, marginTop: 8 },
   lead: { ...type.body, marginTop: 8 },
   // the navy key-moment card (the kit's 30% navy)
-  week: { borderRadius: 16, padding: 20, backgroundColor: isDark ? '#232B52' : '#14193B' },
+  week: { borderRadius: 16, padding: 20, backgroundColor: isDark ? '#16161B' : '#14193B' },
   weekKicker: { fontFamily: font.textSemi, fontSize: 14, lineHeight: 20, color: '#C3CAEB' },
   weekEp: { fontFamily: font.display, fontSize: 40, lineHeight: 48, color: '#FFFFFF', marginTop: 4 },
   weekEpUnit: { fontFamily: font.text, fontSize: 18, color: '#C3CAEB' },

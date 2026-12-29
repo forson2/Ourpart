@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, Empty, Problem, Row, SearchBox, Tag, s as a } from '@/components/admin/parts';
 import { PillButton } from '@/components/home/parts';
@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/home/ScreenHeader';
 import { font, palette, statusBar } from '@/constants/theme';
 import { ROLE_WORD, ago, errText, num, type PeopleList, type PersonRow } from '@/lib/admin';
 import { useSession } from '@/lib/session';
+import { SkeletonScreen } from '@/components/Skeleton';
 
 type Filter = '' | 'student' | 'teacher' | 'parent' | 'admin' | 'reported' | 'suspended' | 'inactive' | 'deactivated';
 const ROLE_TONE = { student: 'blue', teacher: 'green', parent: 'amber', admin: 'red' } as const;
@@ -138,7 +139,7 @@ export default function People() {
             />
           </View>
         )}
-        ListEmptyComponent={list && !busy ? <Empty icon="users" text="No one matches. Try another search or filter." /> : busy ? <ActivityIndicator color={palette.blue} style={{ marginTop: 30 }} /> : undefined}
+        ListEmptyComponent={list && !busy ? <Empty icon="users" text="No one matches. Try another search or filter." /> : busy ? <SkeletonScreen /> : undefined}
         ListFooterComponent={
           list && list.page < list.pages ? (
             <View style={{ alignItems: 'center', marginTop: 16 }}>
