@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { tap } from '@/components/auth/Buttons';
 import { ProgressRing, tint } from '@/components/courses/parts';
 import { ScreenHeader } from '@/components/home/ScreenHeader';
+import { AchievementArt } from '@/components/brand/Badges';
 import { Icon, fromFa } from '@/components/Icon';
 import { PageState, Sheet } from '@/components/settings/kit';
 import { font, palette, statusBar, type } from '@/constants/theme';
@@ -20,7 +21,7 @@ type Achievement = {
   key: string; category: string; title: string; description: string; icon: string; color: string;
   tier: string; tier_label: string; tier_color: string; badge: boolean; legendary?: boolean;
   unlocked: boolean; unlocked_at: string | null; new: boolean; progress: number; target: number; percent: number;
-  holders: number; rarity: number; order?: number;
+  holders: number; rarity: number; order?: number; theme?: string | null;
 };
 type Data = {
   achievements: Achievement[]; categories: { key: string; title: string }[];
@@ -191,25 +192,9 @@ export default function Achievements() {
   );
 }
 
-/** The achievement's icon on a soft disc in its colour; grey until it's unlocked, with a gold edge for badges. */
+/** The achievement drawn as the old Achievements page did (components/brand/Badges). */
 function Medal({ a, size }: { a: Achievement; size: number }) {
-  const color = a.unlocked ? a.color: fgc('#A8AFC0');
-  return (
-    <View
-      style={{
-        width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: tint(color, a.unlocked ? 0.14 : 0.1),
-        borderWidth: a.badge && a.unlocked ? 2 : 0, borderColor: a.tier_color,
-      }}
-    >
-      <Icon name={fromFa(a.icon)} size={size * 0.46} color={color} />
-      {!a.unlocked ? (
-        <View style={[styles.lock, { width: size * 0.36, height: size * 0.36, borderRadius: size * 0.18 }]}>
-          <Icon name="lock" size={size * 0.2} color={palette.inkMuted} />
-        </View>
-      ) : null}
-    </View>
-  );
+  return <AchievementArt a={a} size={size} />;
 }
 
 function Bar({ percent, color, tall }: { percent: number; color: string; tall?: boolean }) {

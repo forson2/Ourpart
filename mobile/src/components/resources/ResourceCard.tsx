@@ -86,7 +86,7 @@ export function FromEschool() {
   return (
     <View style={styles.who}>
       <View style={styles.mark}>
-        <CapMark size={16} color="#fff" />
+        <CapMark size={14} color="#fff" />
       </View>
       <View>
         <Text style={styles.whoName}>Eschool</Text>

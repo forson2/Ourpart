@@ -1,5 +1,7 @@
 import "server-only";
 
+import { FAVICON_LINK } from "@/lib/brand";
+
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ROLE_HOME, type Role } from "@eschool/shared";
@@ -12,23 +14,25 @@ type Shell = {
 };
 
 /** The page script and its fonts change together; bump this when either changes. */
-const V = 10;
+const V = 14;
 /** Pages drawn from the newer website designs, with the design's own styles. */
-const DESIGN_CSS: Record<string, string> = { dashboard: "learner-web.css", courses: "learner-web.css", progres: "learner-web.css", goals: "learner-web.css", leaderboard: "learner-web.css", points: "learner-web.css", achievements: "learner-web.css", "teacher-dashboard": "teacher-web.css", "teacher-requests": "teacher-web.css", "admin-dashboard": "admin-web.css", "admin-users": "admin-web.css", "admin-payments": "admin-web.css", admin_support: "admin-web.css" };
+const DESIGN_CSS: Record<string, string> = { dashboard: "learner-web.css", courses: "learner-web.css", progres: "learner-web.css", goals: "learner-web.css", leaderboard: "learner-web.css", points: "learner-web.css", achievements: "learner-web.css", "teacher-dashboard": "teacher-web.css", "teacher-requests": "teacher-web.css", "teacher-schedule": "teacher-web.css", "teacher-parent": "teacher-web.css", "teacher-live": "teacher-web.css", "teacher-messages": "teacher-web.css", "teacher-progress": "teacher-web.css", "teacher-rankings": "teacher-web.css", "teacher-profile": "teacher-web.css", "teacher-settings": "teacher-web.css", "teacher-support": "teacher-web.css", "teacher-notifications": "teacher-web.css", "teacher-search": "teacher-web.css", "admin-dashboard": "admin-web.css", "admin-users": "admin-web.css", "admin-payments": "admin-web.css", admin_support: "admin-web.css" };
 
 /**
  * A learner, teacher or admin page drawn from the learner design's website row (kit-src, bundled to /legacy/kit/learner-web.js): the
  * server checks who is signed in and hands the page its starting data; the browser draws the design and fills it
  * from the same API as the app. The old app's extras for signed-in pages (calls, time zone) are added as before.
  */
-export async function kitPage(page: string, path: string, title: string, role: Role = "student", fallback?: () => Promise<Response>): Promise<Response> {
-  const css = DESIGN_CSS[page] ?? "learner-web.css";
+export async function kitPage(page: string, path: string, title: string, role: Role = "student", fallback?: () => Promise<Response>, alt: Partial<Record<Role, string>> = {}): Promise<Response> {
   const shellRes = await apiFetch("/learner-shell");
   // signed out, or someone this page isn't drawn for: the old page answers when there is one
   if ((shellRes.status === 401 || shellRes.status === 403) && fallback) return fallback();
   if (shellRes.status === 401 || shellRes.status === 403) redirect("/session-ended");
   if (!shellRes.ok) throw new Error(`API answered ${shellRes.status}`);
   const s: Shell = await shellRes.json();
+  // a page some other role has its own design of (a teacher's Notifications and Search)
+  if (alt[s.role]) { page = alt[s.role]!; role = s.role; }
+  const css = DESIGN_CSS[page] ?? "learner-web.css";
   if (s.role !== role && fallback) return fallback();
   if (s.role !== role) redirect(ROLE_HOME[s.role]);
 
@@ -40,7 +44,9 @@ export async function kitPage(page: string, path: string, title: string, role: R
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${title} · Eschool</title>
-<link rel="stylesheet" href="/vendor/fontawesome-6.4.0/css/all.min.css">${css ? `\n<link rel="preload" href="/legacy/kit/fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="/legacy/kit/${css}?v=${V}">` : ""}
+${FAVICON_LINK}
+<link rel="stylesheet" href="/vendor/fontawesome-6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/legacy/kit/brand.css?v=${V}">${css ? `\n<link rel="preload" href="/legacy/kit/fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin>\n<link rel="stylesheet" href="/legacy/kit/${css}?v=${V}">` : ""}
 <style>
 @font-face{font-family:Gabarito;src:url(/legacy/kit/fonts/Gabarito_500Medium.ttf) format("truetype");font-weight:500;font-display:swap}
 @font-face{font-family:Gabarito;src:url(/legacy/kit/fonts/Gabarito_600SemiBold.ttf) format("truetype");font-weight:600;font-display:swap}

@@ -17,6 +17,7 @@ export async function PublicLayout({ here, children }: { here: string; children:
   return (
     <>
       <link rel="stylesheet" href={css("fronten")} precedence="page" />
+      <link rel="stylesheet" href="/legacy/kit/brand.css?v=1" precedence="page" />
       <Top T={T} />
       <main id="main-content" tabIndex={-1}>
         {children}

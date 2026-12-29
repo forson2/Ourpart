@@ -6,6 +6,7 @@ import { dt, initials } from "@/lib/teacher";
 import { api, type Shell } from "./api";
 import { DI } from "./dicons";
 import { TI } from "./tdicons";
+import { logo, meAvatar } from "./brand";
 import { esc } from "./ui";
 
 export const ICON = (k: string) => TI[k] ?? DI[k] ?? "";
@@ -13,8 +14,8 @@ export const ICON = (k: string) => TI[k] ?? DI[k] ?? "";
 /** Where each part of the design lives on the website. Pages not rebuilt yet are the original ones. */
 export const TNAV: [string, string, string, string?][][] = [
   [["dashboard", "Dashboard", "/teacher-dashboard"], ["schedule", "Schedule", "/teacher-schedule"], ["live", "Live classes", "/teacher-live"], ["messages", "Messages", "/teacher-messages", "msgs"]],
-  [["requests", "Requests", "/teacher-requests", "requests"], ["learners", "My learners", "/teacher-parent#learners"], ["lessons", "Lessons", "/teacher-parent#lessons"], ["payments", "Payments", "/teacher-parent#pay"]],
-  [["progress", "Progress", "/teacher-progress"], ["rankings", "Rankings", "/teacher-rankings"], ["badges", "Badges", "/teacher-rankings#trLevelsH"], ["legends", "Legends", "/teacher-rankings#tlTitle"]],
+  [["requests", "Requests", "/teacher-requests", "requests"], ["learners", "My learners", "/teacher-parent?tab=learners"], ["lessons", "Lessons", "/teacher-parent?tab=lessons"], ["payments", "Payments", "/teacher-parent?tab=pay"]],
+  [["progress", "Progress", "/teacher-progress"], ["rankings", "Rankings", "/teacher-rankings"], ["badges", "Badges", "/teacher-rankings?tab=badges"], ["legends", "Legends", "/teacher-rankings?tab=legends"]],
 ];
 
 export type Found = { name: string; sub: string; href: string; color: string; kind: "Learners" | "Live classes" | "Families" };
@@ -47,7 +48,7 @@ function sidebar(active: string) {
   const li = ([k, l, h, b]: [string, string, string, string?]) =>
     `<li><a class="si" href="${h}"${k === active ? ' aria-current="page"' : ""}>${ICON(k)}<span>${l}</span>${b ? `<em data-tb="${b}" hidden></em>` : ""}</a></li>`;
   return `<aside class="side" aria-label="Main menu">
-<div class="brand"><a href="/teacher-dashboard" aria-label="Eschool, dashboard">${ICON("logo")}<span>Eschool</span></a><button type="button" class="ib shut" aria-label="Close menu" data-f="menu">${ICON("close")}</button></div>
+<div class="brand"><a href="/teacher-dashboard" aria-label="Eschool, dashboard">${logo(22)}</a><button type="button" class="ib shut" aria-label="Close menu" data-f="menu">${ICON("close")}</button></div>
 <nav aria-label="Pages"><ul>${TNAV[0].map(li).join("")}</ul><p class="gh"><span>Teaching</span></p><ul>${TNAV[1].map(li).join("")}</ul><p class="gh"><span>Growth</span></p><ul>${TNAV[2].map(li).join("")}</ul></nav>
 <ul class="low">${li(["settings", "Settings", "/teacher-settings"])}${li(["help", "Help", "/teacher-support"])}</ul></aside>`;
 }
@@ -60,7 +61,7 @@ function topbar() {
 <button type="button" class="flt" aria-label="Filter the search" aria-expanded="false" data-f="search" id="tfFlt">${ICON("filter")}</button><div id="tfSearch"></div></div>
 <div class="acts"><button type="button" class="ib" aria-label="Notes" data-f="notes">${ICON("notes")}</button>
 <button type="button" class="ib" aria-label="Notifications" aria-expanded="false" data-f="bell" id="tfBell" style="position: relative">${ICON("bell")}<i class="dot" id="tfDot" hidden></i></button>
-<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-f="me" id="tfMe"><span class="av">${esc(initials(name))}</span><span class="mn"><b>${esc(name)}</b><span class="mu bl">Teacher</span></span>${ICON("chevDown")}</button></div>
+<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-f="me" id="tfMe">${meAvatar(name, s.avatar_url, initials(name))}<span class="mn"><b>${esc(name)}</b><span class="mu bl">Teacher</span></span>${ICON("chevDown")}</button></div>
 <div id="tfBellPop"></div><div id="tfMePop"></div></header>`;
 }
 function searchPop() {
@@ -84,7 +85,7 @@ ${F.notifs.slice(0, 4).map((x) => `<a class="rw" href="/notifications"><i style=
 function mePop() {
   if (F.pop !== "me") return "";
   const s = F.shell;
-  const rows: [string, string, string][] = [["profile", "My profile", "/teacher-profile"], ["visitor", "What families see", "/teacher-profile#preview"], ["earnings", "Earnings", "/teacher-settings#earnings"], ["settings", "Settings", "/teacher-settings"], ["signout", "Sign out", "/logout"]];
+  const rows: [string, string, string][] = [["profile", "My profile", "/teacher-profile"], ["visitor", "What families see", "/teacher-profile?visitor=1"], ["earnings", "Earnings", "/teacher-settings?s=earnings"], ["settings", "Settings", "/teacher-settings"], ["signout", "Sign out", "/logout"]];
   return `<div class="pop pr" role="dialog" aria-label="Account" style="width: 230px"><p style="margin: 4px 8px 8px"><b>${esc(`${s.firstname ?? ""} ${s.lastname ?? ""}`.trim())}</b><span class="mu bl">${esc(s.email)}</span></p>
 ${rows.map(([i, l, h]) => `<a class="rw" href="${h}">${ICON(i)}${l}</a>`).join("")}</div>`;
 }

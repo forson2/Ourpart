@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, FLASH_COOKIE, KEEP_COOKIE, REFRESH_COOKIE, apiUrl, forwardedHeaders, tokenCookies } from "./session";
+import { brandHtml } from "./brand";
 
 /** Cookies that belong to this website's own sign-in: never passed to the old code. */
 const OURS = new Set([ACCESS_COOKIE, REFRESH_COOKIE, KEEP_COOKIE, FLASH_COOKIE]);
@@ -57,5 +58,11 @@ export async function forwardToOldApp(request: Request, path = new URL(request.u
   // the old code signed the person out
   if (r.headers.get("x-eschool-session") === "cleared") for (const n of [ACCESS_COOKIE, REFRESH_COOKIE, KEEP_COOKIE, "es_sticky"]) jar.delete(n);
 
+  // an old page: Eschool's one tab icon and logo (lib/brand.ts)
+  if (request.method !== "HEAD" && r.status === 200 && (r.headers.get("content-type") || "").includes("text/html")) {
+    out.delete("content-length");
+    out.delete("etag");
+    return new Response(brandHtml(await r.text()), { status: r.status, headers: out });
+  }
   return new Response(request.method === "HEAD" ? null : r.body, { status: r.status, headers: out });
 }

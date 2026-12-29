@@ -1,0 +1,69 @@
+/* The teacher's live studio (/teacher-live/studio/<id>) in the teacher design's look (Web-Studio, Web-Studio-live,
+   Web-Studio-hands, Web-Studio-ended): a dark full-screen room over the old page's frame, a blue "Go live", round
+   controls under the camera and a white side panel. Only the look changes: every button, the call and the chat are
+   the old studio's own. */
+body .ls.ls {
+  --ls-accent: #4361EE; --ls-live: #4361EE;
+  --ls-surface: #FFFFFF; --ls-surface-2: #F7F8FB; --ls-hover: #F1F3F9; --ls-border: #E1E5EF;
+  --ls-text: #191E33; --ls-text-2: #4A5168; --ls-text-3: #5A6278;
+  position: fixed; inset: 0; z-index: 5000; max-width: none; margin: 0; overflow: auto;
+  background: #131A2E; padding: 18px 24px 28px; font-family: Figtree, Inter, system-ui, sans-serif;
+}
+body .ls.ls h1, body .ls.ls h2, body .ls.ls h3 { font-family: Figtree, Inter, system-ui, sans-serif !important; letter-spacing: -.01em; }
+
+/* top bar: back, title, the class's numbers, Go live */
+body .ls.ls .ls-top { background: transparent; border: 0; box-shadow: none; padding: 0 0 16px; margin: 0; }
+body .ls.ls .ls-top .back { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #262F4D; color: #FFFFFF; }
+body .ls.ls .ls-top .back:hover { background: #313B5E; }
+body .ls.ls .ls-title h1 { color: #FFFFFF; font-size: 1.15rem !important; font-weight: 650 !important; }
+body .ls.ls .ls-title p { color: #B8C0D9; }
+body .ls.ls .ls-count { color: #D5DBEC; }
+body .ls.ls .ls-badge { background: #2A3352; color: #FFFFFF; font-weight: 650; letter-spacing: 0; }
+body .ls.ls .ls-btn { height: 44px; border-radius: 10px; font-weight: 600; }
+body .ls.ls .ls-btn.live, body .ls.ls .ls-btn.primary { background: #4361EE; color: #FFFFFF; border-color: transparent; }
+body .ls.ls .ls-btn.live:hover, body .ls.ls .ls-btn.primary:hover { background: #3451D9; }
+body .ls.ls .ls-btn.danger { background: #C42B2B; color: #FFFFFF; border-color: transparent; }
+body .ls.ls .ls-btn.danger:hover { background: #A82222; }
+body .ls.ls .ls-top .ls-btn:not(.live):not(.danger):not(.primary) { background: #262F4D; color: #FFFFFF; border-color: transparent; }
+body .ls.ls #note { border-radius: 12px; margin-bottom: 14px; background: #262F4D !important; color: #D5DBEC !important; border: 0 !important; }
+
+/* the camera, with round controls under it */
+body .ls.ls .ls-stage { background: #1F2742 !important; border-radius: 18px; border: 0; }
+body .ls.ls .ls-slate { background: #1F2742 !important; color: #D5DBEC; }
+body .ls.ls .ls-slate .av { background: #3A4677 !important; color: #FFFFFF !important; }
+body .ls.ls .ls-chip { background: #2E3859 !important; color: #FFFFFF !important; border-radius: 6px !important; font-weight: 600; }
+body .ls.ls .ls-meter { background: #2A3352 !important; }
+body .ls.ls .ls-meter > div, body .ls.ls #meter { background: #12A38A !important; }
+body .ls.ls .ls-controls { background: transparent !important; border: 0 !important; box-shadow: none !important; gap: 18px !important; padding: 14px 0 !important; }
+body .ls.ls .ls-ctl { flex-direction: column; background: transparent !important; border: 0 !important; color: #E6E9F2 !important; min-width: 74px; gap: 8px !important; font-weight: 500; }
+body .ls.ls .ls-ctl i { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: #2A3352; color: #FFFFFF; font-size: 1.05rem; }
+body .ls.ls .ls-ctl:hover i { background: #35406A; }
+body .ls.ls .ls-ctl[aria-pressed="false"] i { background: #39415F; }
+body .ls.ls .ls-ctl#recBtn[aria-pressed="true"] i, body .ls.ls .ls-ctl#shareBtn[aria-pressed="true"] i { background: #4361EE; }
+body .ls.ls .ls-sep { display: none !important; }
+
+/* cards: white, as the design's side panel */
+body .ls.ls .ls-card { background: #FFFFFF; border: 0; border-radius: 16px; box-shadow: none; color: #191E33; }
+body .ls.ls .ls-card h3 { font-weight: 650 !important; color: #191E33; }
+body .ls.ls .ls-muted { color: #5A6278 !important; }
+body .ls.ls .ls-under .ls-card { background: #1F2742; color: #E6E9F2; }
+body .ls.ls .ls-under .ls-card h3, body .ls.ls .ls-under .ls-card label { color: #FFFFFF !important; }
+body .ls.ls .ls-under .ls-muted { color: #B8C0D9 !important; }
+body .ls.ls .ls-under .ls-sel { background: #FFFFFF; color: #191E33; border-radius: 10px; }
+body .ls.ls .ls-tabs { background: #F1F3F9 !important; border-radius: 10px !important; }
+body .ls.ls .ls-tabs [aria-selected="true"] { background: #FFFFFF !important; color: #191E33 !important; box-shadow: 0 1px 2px rgba(25, 30, 51, .08); }
+body .ls.ls .ls-msg.t .tx, body .ls.ls .ls-send button { background: #4361EE !important; color: #FFFFFF !important; }
+body .ls.ls .ls-person.hand { background: #FFF6DD !important; }
+body .ls.ls .ls-toggle input:checked + * { background: #4361EE !important; }
+
+/* class ended: the design's summary card */
+body .ls.ls .ls-done { background: #FFFFFF; max-width: 760px; margin: 40px auto; padding: 34px 28px; }
+body .ls.ls .ls-done .ic { background: #E7F6EC; color: #14713A; }
+body .ls.ls .ls-done h2 { font-weight: 650 !important; font-size: 1.4rem; }
+body .ls.ls .ls-done .btns .ls-btn:not(.primary) { background: #FFFFFF; color: #3451D9; border: 1px solid #C9D2F5; }
+@media (max-width: 760px) { .ls { padding: 12px; } .ls-ctl { min-width: 60px; } }
+body .ls.ls .ls-ctl span { display: block !important; color: #E6E9F2 !important; font-size: 13px; }
+body .ls.ls .ls-top .ls-count, body .ls.ls .ls-top .ls-count * { color: #D5DBEC !important; }
+body .ls.ls .ls-ctl { height: auto !important; padding: 0 !important; }
+body .ls.ls .ls-ctl.off i { background: #C42B2B; }
+body .ls.ls .ls-ctl.on i { background: #4361EE; }

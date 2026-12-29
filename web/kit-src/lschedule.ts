@@ -12,6 +12,7 @@ import { nairobiDateKey } from "@/lib/learner";
 
 import { api, type Shell } from "./api";
 import { ICON as FICON, learnerFrame, toast } from "./lframe";
+import { teacherFrame } from "./tframe";
 import { esc } from "./ui";
 
 const sv = (d: string, w = 16) => `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; display: block">${d}</svg>`;
@@ -28,8 +29,12 @@ const MORE: Record<string, string> = {
 };
 const ICON = (k: string) => MORE[k] ?? FICON(k);
 
-const KINDS: [string, string][] = [["class", "Class"], ["study", "Study"], ["exam", "Exam"], ["deadline", "Assignment"], ["meeting", "Meeting"], ["personal", "Personal"]];
-const COLORS: Record<string, string> = { class: "#3450D6", study: "#0E7490", exam: "#B4306B", deadline: "#B45309", meeting: "#2B6E99", personal: "#475569", lesson: "#6D3FC4", live: "#A82424", goal: "#0F766E", shared: "#3450D6" };
+/** Learner or teacher: the teacher's Schedule (/teacher-schedule) is the same page with the teacher's extras. */
+export const R = { teacher: false, base: "/schedule", show: { lesson: true, live: true, work: true } };
+const KINDS_T: [string, string][] = [["class", "Class"], ["practical", "Practical"], ["exam", "Exam"], ["deadline", "Assignment due"], ["marking", "Marking"], ["meeting", "Meeting"], ["office", "Office hours"], ["personal", "Personal"]];
+const KINDS_L: [string, string][] = [["class", "Class"], ["study", "Study"], ["exam", "Exam"], ["deadline", "Assignment"], ["meeting", "Meeting"], ["personal", "Personal"]];
+const kinds = () => (R.teacher ? KINDS_T : KINDS_L);
+const COLORS: Record<string, string> = { practical: "#0E6F86", marking: "#6D3FC4", office: "#3F6B1F", class: "#3450D6", study: "#0E7490", exam: "#B4306B", deadline: "#B45309", meeting: "#2B6E99", personal: "#475569", lesson: "#6D3FC4", live: "#A82424", goal: "#0F766E", shared: "#3450D6" };
 const LENGTHS: [number, string][] = [[15, "15 min"], [30, "30 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30 min"], [120, "2 h"], [180, "3 h"]];
 const HOUR = 44;
 
@@ -50,14 +55,20 @@ function rangeTitle(mon: string) {
 const typeWord = (it: Item) => (it.type === "lesson" ? "lesson" : it.type === "live" ? "live class" : it.type === "goal" ? "goal study" : (it.kind_label || "event").toLowerCase().replace(" / revision", "").replace(" / test", ""));
 const short = (t: string) => t.replace(/^Study: /, "").split(/[,:]| with /)[0].trim() || t;
 
-type St = { s: Schedule | null; mon: string; day: string; view: "week" | "list"; today: string; tap: string };
+type St = { s: Schedule | null; mon: string; day: string; view: "week" | "list" | "day"; today: string; tap: string };
 const S: St = { s: null, mon: "", day: "", view: "week", today: "", tap: "" };
 
 function linkFor(it: Item): [string, string] | null {
+  if (R.teacher) {
+    if (it.type === "live") return ["Open", `/teacher-live/studio/${it.id}`];
+    if (it.type === "lesson") return ["Open", "/teacher-parent?tab=lessons"];
+    if (it.type === "event") return ["Open", `${R.base}?ev=${it.id}&d=${it.day}`];
+    return null;
+  }
   if (it.type === "live") return ["Join", "/live"];
   if (it.type === "lesson") return [it.link ? "Join" : "Open", "/my-lessons"];
   if (it.type === "goal") return ["Study", "/goals"];
-  if (it.type === "event") return ["Edit", `/schedule?edit=${it.id}&d=${it.day}`];
+  if (it.type === "event") return ["Edit", `${R.base}?edit=${it.id}&d=${it.day}`];
   return null;
 }
 
@@ -102,7 +113,7 @@ function dayCard(items: Item[], marks: Mark[]) {
     }),
   ];
   const empty = `<p class="mu">Nothing planned. A free day is good for catching up.</p>`;
-  return `<section class="card" aria-labelledby="sd"><div class="hb"><h2 id="sd">${S.day === S.today ? "Today" : dayLong(S.day)}</h2><a class="tx" href="/schedule?add=1&d=${S.day}">Add</a></div>${rows.length ? `<ul class="rl">${rows.join("")}</ul>` : empty}</section>`;
+  return `<section class="card" aria-labelledby="sd"><div class="hb"><h2 id="sd">${S.day === S.today ? "Today" : dayLong(S.day)}</h2><a class="tx" href="${R.base}?add=1&d=${S.day}">Add</a></div>${rows.length ? `<ul class="rl">${rows.join("")}</ul>` : empty}</section>`;
 }
 function weekCard(items: Item[]) {
   const classes = items.filter((it) => it.type === "lesson" || it.type === "live" || it.kind === "class").length;
@@ -130,15 +141,31 @@ function nextText(items: Item[]) {
   return n ? `Next: ${n.title} ${n.day === S.today ? "today" : n.day === addDays(S.today, 1) ? "tomorrow" : `on ${dayLong(n.day)}`} at ${ampm(hm(n))}.` : "Nothing else planned this week.";
 }
 
+function dayGrid(items: Item[]) {
+  const list = items.filter((it) => it.day === S.day);
+  const first = Math.min(8, ...list.map((it) => Math.floor(mins(hm(it)) / 60))), last = Math.max(19, ...list.map((it) => Math.ceil((mins(hm(it)) + (it.minutes || 60)) / 60) - 1));
+  const rows = last - first + 1;
+  return `<p style="margin: 8px 0"><b>${dayLong(S.day)}</b></p><div style="display: grid; grid-template-columns: 52px minmax(0, 1fr)"><div class="hrs">${[...Array(rows)].map((_, i) => `<span class="mu">${((first + i + 11) % 12) + 1} ${first + i < 12 ? "am" : "pm"}</span>`).join("")}</div><div class="dc${S.day === S.today ? " td" : ""}" style="height: ${rows * HOUR}px">${list.map((it) => { const c = colorOf(it), go = linkFor(it); const top = ((mins(hm(it)) - first * 60) / 60) * HOUR + 2, h = Math.max(30, ((it.minutes || 60) / 60) * HOUR - 4); return `<button type="button" class="ev" aria-label="${esc(it.title)}, ${ampm(hm(it))}" data-a="ev" data-v="${esc(go?.[1] || "")}" style="top: ${top.toFixed(0)}px; height: ${h.toFixed(0)}px; background: ${c}16; color: ${c}; border-color: ${c}; flex-direction: row; justify-content: space-between; align-items: center"><b>${esc(it.title)} <span style="font-weight: 500">${esc(it.type === "event" ? it.kind_label || "" : it.type === "live" ? "Live class" : "Private lesson")}</span></b><span>${ampm(hm(it))}</span></button>`; }).join("")}</div></div>`;
+}
+function teacherSide(s: Schedule) {
+  const past = s.items.filter((it) => it.type === "event" && !it.status && (it.day < S.today || (it.day === S.today && mins(hm(it)) + (it.minutes || 60) < mins(new Date(Date.now() + 3 * 3600_000).toISOString().slice(11, 16))))).slice(-6);
+  const sw = (k: keyof typeof R.show, l: string, c: string) => `<li><i style="width: 10px; height: 10px; border-radius: 3px; background: ${c}; flex: none"></i><span class="gr">${l}</span><button type="button" role="switch" class="togl" aria-label="${l}" aria-checked="${R.show[k]}" data-a="show" data-v="${k}"></button></li>`;
+  return `<section class="card " aria-labelledby="shw"><div class="hb"><h2 id="shw">Show</h2></div><ul class="rl">${sw("lesson", "Private lessons", "#B45309")}${sw("live", "Live classes", "#4361EE")}${sw("work", "Marking and meetings", "#6D3FC4")}</ul></section>
+${past.length ? `<section class="card " aria-labelledby="dth"><div class="hb"><h2 id="dth">Did these happen?</h2></div><ul class="rl">${past.map((it) => `<li><span class="gr"><b>${esc(it.title)}</b><span class="mu bl">${dayLong(it.day)}, ${ampm(hm(it))}</span></span><button type="button" class="pill on" data-a="status" data-v="${it.id}|${it.day}|done">Yes</button><button type="button" class="pill" data-a="status" data-v="${it.id}|${it.day}|missed">Missed</button></li>`).join("")}</ul></section>` : ""}
+<section class="card " aria-labelledby="mkd"><div class="hb"><h2 id="mkd">Marked days</h2><a class="tx" href="${R.base}?mark=1&d=${S.day}">Add</a></div>${s.marks.length ? `<ul class="rl">${s.marks.map((m) => `<li><i style="width: 10px; height: 10px; border-radius: 3px; background: ${m.color}; flex: none"></i><span class="gr">${esc(m.label)}</span><span class="mu">${new Date(m.day + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" })}</span>${m.goal ? "" : `<button type="button" class="pill" data-a="unmark" data-v="${m.id}">${S.tap === `m${m.id}` ? "Tap again to remove" : "Remove"}</button>`}</li>`).join("")}</ul>` : `<p class="mu">Name a day, like a school trip or a holiday.</p>`}</section>`;
+}
+
 function drawMain(main: HTMLElement) {
   const s = S.s!;
   const items = [...s.items].sort((a, b) => (a.day + hm(a)).localeCompare(b.day + hm(b)));
-  const right = `<a class="bt q" href="/schedule?mark=1&d=${S.day}">${ICON("flag")}Mark a day</a><a class="bt q" href="/goals?new=1">${ICON("target")}Set a goal</a><a class="bt" href="/schedule?add=1&d=${S.day}">${ICON("plus")}Add event</a>`;
+  if (R.teacher) items.splice(0, items.length, ...items.filter((it) => (it.type === "lesson" ? R.show.lesson : it.type === "live" ? R.show.live : it.kind === "marking" || it.kind === "meeting" ? R.show.work : true)));
+  const right = R.teacher ? `<a class="bt q" href="${R.base}?mark=1&d=${S.day}">${ICON("flag")}Mark a day</a><button type="button" class="bt q" data-a="print">Print</button><a class="bt" href="${R.base}?add=1&d=${S.day}">${ICON("plus")}New event</a>`
+    : `<a class="bt q" href="${R.base}?mark=1&d=${S.day}">${ICON("flag")}Mark a day</a><a class="bt q" href="/goals?new=1">${ICON("target")}Set a goal</a><a class="bt" href="${R.base}?add=1&d=${S.day}">${ICON("plus")}Add event</a>`;
   const nav = `<span style="display: flex; gap: 2px; margin-left: 8px"><button type="button" class="pill" aria-label="Last week" data-a="wk" data-v="-7">‹</button><button type="button" class="pill" data-a="wk" data-v="0">This week</button><button type="button" class="pill" aria-label="Next week" data-a="wk" data-v="7">›</button></span>`;
-  const segs = `<div class="seg" role="group" aria-label="View">${(["week", "list"] as const).map((v) => `<button type="button" aria-pressed="${S.view === v}" data-a="view" data-v="${v}">${v === "week" ? "Week" : "List"}</button>`).join("")}</div>`;
+  const segs = `<div class="seg" role="group" aria-label="View">${((R.teacher ? ["day", "week", "list"] : ["week", "list"]) as St["view"][]).map((v) => `<button type="button" aria-pressed="${S.view === v}" data-a="view" data-v="${v}">${v === "week" ? "Week" : v === "day" ? "Day" : "List"}</button>`).join("")}</div>`;
   main.innerHTML = `<div class="ph"><div><h1>Schedule</h1><p class="mu">${esc(nextText(items))}</p></div><div class="phr">${right}</div></div>
-<div class="gm"><section class="card" style="padding: 14px 16px 16px" aria-label="Timetable"><div class="hb"><div style="display: flex; align-items: center; gap: 4px"><h2>${rangeTitle(S.mon)}</h2>${nav}</div>${segs}</div>${S.view === "week" ? weekGrid(items) : listView(items, s.marks)}</section>
-<aside class="st1">${dayCard(items, s.marks)}${weekCard(items)}${plansCard()}</aside></div>`;
+<div class="gm"><section class="card" style="padding: 14px 16px 16px" aria-label="Timetable"><div class="hb"><div style="display: flex; align-items: center; gap: 4px"><h2>${rangeTitle(S.mon)}</h2>${nav}</div>${segs}</div>${S.view === "week" ? weekGrid(items) : S.view === "day" ? dayGrid(items) : listView(items, s.marks)}</section>
+<aside class="st1">${R.teacher ? teacherSide(s) : `${dayCard(items, s.marks)}${weekCard(items)}${plansCard()}`}</aside></div>`;
 }
 
 function url() {
@@ -146,7 +173,7 @@ function url() {
   if (S.view === "list") q.set("view", "list");
   if (S.mon !== mondayOf(S.today)) q.set("w", S.mon);
   if (S.day !== S.today) q.set("d", S.day);
-  history.replaceState(null, "", `/schedule${q.size ? `?${q}` : ""}`);
+  history.replaceState(null, "", `${R.base}${q.size ? `?${q}` : ""}`);
 }
 
 // ---------------------------------------------------------------- the event form
@@ -159,9 +186,9 @@ async function eventForm(main: HTMLElement, q: URLSearchParams) {
   if (editId) {
     // a repeating event's first day may be in another week; look for it from its own day
     it = S.s!.items.find((x) => x.type === "event" && x.id === editId);
-    if (!it) { main.innerHTML = `<a class="bk" href="/schedule">${ICON("back")}Schedule</a><p class="mu">That event isn't on your schedule any more.</p>`; return; }
+    if (!it) { main.innerHTML = `<a class="bk" href="${R.base}">${ICON("back")}Schedule</a><p class="mu">That event isn't on your schedule any more.</p>`; return; }
   }
-  const v: EventForm = it ? formFrom(it) : blankEvent(day);
+  const v: EventForm = it ? formFrom(it) : blankEvent(day, R.teacher);
   let tap = false;
   const plans = S.s!.plans || [];
   const dayOpts = [...Array(60)].map((_, i) => addDays(S.today, i - 7));
@@ -172,21 +199,24 @@ async function eventForm(main: HTMLElement, q: URLSearchParams) {
     const clash = sameDay.find((x) => { const a = mins(hm(x)); return a < en && a + (x.minutes || 60) > st; });
     const c = COLORS[v.kind] || "#4361EE";
     const endT = `${String(Math.floor(en / 60) % 24).padStart(2, "0")}:${String(en % 60).padStart(2, "0")}`;
-    return `<a class="bk" href="/schedule?d=${v.day}">${ICON("back")}Schedule</a><div class="ph"><div><h1>${it ? "Change event" : "Add to schedule"}</h1><p class="mu">It shows on your day, week and list.</p></div></div>
+    return `<a class="bk" href="${R.base}?d=${v.day}">${ICON("back")}Schedule</a><div class="ph"><div><h1>${it ? "Change event" : "Add to schedule"}</h1><p class="mu">It shows on your day, week and list.</p></div></div>
 <div class="gm"><div class="st1"><form class="card" id="evF" style="padding: 20px 22px" novalidate>
 <label class="lab">Title<input name="title" value="${esc(v.title)}" maxlength="120" placeholder="Chemistry revision" required></label>
-<p class="lab" style="margin: 16px 0 8px">Type</p><div class="chs" role="group" aria-label="Type">${KINDS.map(([k, l]) => `<button type="button" class="ch" aria-pressed="${v.kind === k}" data-a="kind" data-v="${k}">${l}</button>`).join("")}</div>
+<p class="lab" style="margin: 16px 0 8px">Type</p><div class="chs" role="group" aria-label="Type">${kinds().map(([k, l]) => `<button type="button" class="ch" aria-pressed="${v.kind === k}" data-a="kind" data-v="${k}">${l}</button>`).join("")}</div>
 <div class="g3p" style="gap: 14px; margin-top: 16px"><label class="lab">Date<select name="day">${dayOpts.map((d) => `<option value="${d}"${d === v.day ? " selected" : ""}>${dayLong(d)}</option>`).join("")}</select></label>
 <label class="lab">Start<input type="time" name="start_time" value="${v.start_time}" required></label>
 <label class="lab">Length<select name="minutes">${LENGTHS.map(([m, l]) => `<option value="${m}"${m === v.minutes ? " selected" : ""}>${l}</option>`).join("")}${LENGTHS.some(([m]) => m === v.minutes) ? "" : `<option value="${v.minutes}" selected>${v.minutes} min</option>`}</select></label></div>
 <div id="evWarn">${clash ? `<div class="say w">${ICON("warn")}<span class="gr">This overlaps with “${esc(clash.title)}” at ${ampm(hm(clash))}.</span></div>` : ""}</div>
 <ul class="rl" style="margin-top: 14px"><li><span class="gr"><b>Repeat every week</b><span class="mu bl">${v.repeat === "weekly" ? `Until ${dayLong(v.repeat_until)}` : "Once only"}</span></span><button type="button" role="switch" class="togl" aria-label="Repeat every week" aria-checked="${v.repeat !== "none"}" data-a="repeat"></button></li></ul>
 ${v.repeat !== "none" ? `<label class="lab" style="margin-top: 10px; max-width: 300px">Repeat until<input type="date" name="repeat_until" value="${v.repeat_until}" min="${v.day}"></label>` : ""}
-<div class="g2" style="gap: 14px; margin-top: 14px"><label class="lab">Study plan<select name="plan_id"><option value="">None</option>${plans.map((p) => `<option value="${p.id}"${p.id === v.plan_id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
-<label class="lab">Where or meeting link (optional)<input name="location" value="${esc(v.location)}" maxlength="200" placeholder="Room 4, or https://"></label></div>
+${R.teacher ? `<div class="g2" style="gap: 14px; margin-top: 14px"><label class="lab">Subject<select name="subject"><option value="">None</option>${(S.s!.subjects || []).map((x) => `<option${x === v.subject ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label><label class="lab">Grade<select name="grade"><option value="">Any</option>${Array.from({ length: 12 }, (_, i) => `Grade ${i + 1}`).map((g) => `<option${g === v.grade ? " selected" : ""}>${g}</option>`).join("")}</select></label></div>
+<div class="g2" style="gap: 14px; margin-top: 14px"><label class="lab">Room (optional)<input name="location" value="${esc(v.location)}" maxlength="200" placeholder="Room 4"></label><label class="lab">Online link (optional)<input name="link" value="${esc(v.link)}" maxlength="300" placeholder="https://"></label></div>
+${(S.s!.learners || []).length ? `<p class="lab" style="margin: 14px 0 8px">Share with your learners</p><div class="chs">${S.s!.learners!.map((l) => `<button type="button" class="ch" aria-pressed="${v.share_with.includes(l.id)}" data-a="share" data-v="${l.id}">${esc(l.name)}</button>`).join("")}</div><p class="mu" style="margin-top: 6px">They see it on their schedule.</p>` : ""}`
+  : `<div class="g2" style="gap: 14px; margin-top: 14px"><label class="lab">Study plan<select name="plan_id"><option value="">None</option>${plans.map((p) => `<option value="${p.id}"${p.id === v.plan_id ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
+<label class="lab">Where or meeting link (optional)<input name="location" value="${esc(v.location)}" maxlength="200" placeholder="Room 4, or https://"></label></div>`}
 <label class="lab" style="margin-top: 14px">Notes<textarea name="notes" maxlength="1000">${esc(v.notes)}</textarea></label>
 <p class="err" role="alert" id="evErr" style="margin-top: 10px"></p>
-<div class="act2"><button class="bt" id="evSave">${it ? "Save changes" : "Save event"}</button>${it ? `<button type="button" class="tx" style="color: #A82424" data-a="del">${tap ? (it.repeat && it.repeat !== "none" ? "Tap again to delete every time" : "Tap again to delete") : "Delete event"}</button>` : `<a class="tx" href="/schedule?d=${v.day}">Cancel</a>`}</div></form></div>
+<div class="act2"><button class="bt" id="evSave">${it ? "Save changes" : "Save event"}</button>${it ? `<button type="button" class="tx" style="color: #A82424" data-a="del">${tap ? (it.repeat && it.repeat !== "none" ? "Tap again to delete every time" : "Tap again to delete") : "Delete event"}</button>` : `<a class="tx" href="${R.base}?d=${v.day}">Cancel</a>`}</div></form></div>
 <aside class="st1" id="evSide"><section class="card " aria-labelledby="howitlooks"><div class="hb"><h2 id="howitlooks">How it looks</h2></div><p class="mu" style="margin-bottom: 9px">${dayLong(v.day)}</p><div style="border-left: 4px solid ${c}; background: #F7F8FB; border-radius: 4px 10px 10px 4px; padding: 11px 13px"><b class="bl">${esc(v.title || "Your event")}</b><span class="mu">${ampm(v.start_time)} to ${ampm(endT)}</span></div></section>
 <section class="card " aria-labelledby="thatday"><div class="hb"><h2 id="thatday">That day</h2></div>${sameDay.length ? `<ul class="rl">${sameDay.map((x) => `<li><b style="width: 70px">${ampm(hm(x))}</b><span class="gr"><b>${esc(x.title)}</b></span></li>`).join("")}</ul>` : `<p class="mu">Nothing else that day.</p>`}</section></aside></div>`;
   };
@@ -197,6 +227,7 @@ ${v.repeat !== "none" ? `<label class="lab" style="margin-top: 10px; max-width: 
     const d = new FormData(f);
     v.title = String(d.get("title") || ""); v.day = String(d.get("day") || v.day); v.start_time = String(d.get("start_time") || v.start_time);
     v.minutes = Number(d.get("minutes") || v.minutes); v.location = String(d.get("location") || ""); v.notes = String(d.get("notes") || "");
+    if (R.teacher) { v.subject = String(d.get("subject") || ""); v.grade = String(d.get("grade") || ""); v.link = String(d.get("link") || ""); }
     v.plan_id = d.get("plan_id") ? Number(d.get("plan_id")) : null;
     if (d.get("repeat_until")) v.repeat_until = String(d.get("repeat_until"));
   };
@@ -215,10 +246,11 @@ ${v.repeat !== "none" ? `<label class="lab" style="margin-top: 10px; max-width: 
     if (!el) return;
     read();
     if (el.dataset.a === "kind") { v.kind = el.dataset.v!; draw(); }
+    else if (el.dataset.a === "share") { const n = Number(el.dataset.v); v.share_with = v.share_with.includes(n) ? v.share_with.filter((x) => x !== n) : [...v.share_with, n]; draw(); }
     else if (el.dataset.a === "repeat") { v.repeat = v.repeat === "none" ? "weekly" : "none"; if (v.repeat_until < v.day) v.repeat_until = addDays(v.day, 28); draw(); }
     else if (el.dataset.a === "del" && it) {
       if (!tap) { tap = true; draw(); return; }
-      try { await api.old(`/api/teacher/events/${it.id}`, { method: "DELETE" }); location.href = `/schedule?d=${v.day}`; }
+      try { await api.old(`/api/teacher/events/${it.id}`, { method: "DELETE" }); location.href = `${R.base}?d=${v.day}`; }
       catch (e) { toast(e instanceof Error ? e.message : "Couldn't delete it"); }
     }
   });
@@ -228,11 +260,11 @@ ${v.repeat !== "none" ? `<label class="lab" style="margin-top: 10px; max-width: 
     if (!v.title.trim()) { err.textContent = "Give it a title."; return; }
     const btn = document.getElementById("evSave") as HTMLButtonElement; btn.disabled = true;
     try {
-      const body = eventBody({ ...v, title: v.title.trim() }, false);
+      const body = eventBody({ ...v, title: v.title.trim() }, R.teacher);
       if (it) await api.old(`/api/teacher/events/${it.id}`, { method: "PATCH", body });
       else await api.old("/api/teacher/events", { method: "POST", body });
       sessionStorage.setItem("esToast", it ? "Event saved" : "Added to your schedule");
-      location.href = `/schedule?d=${v.day}${mondayOf(v.day) !== mondayOf(S.today) ? `&w=${mondayOf(v.day)}` : ""}`;
+      location.href = `${R.base}?d=${v.day}${mondayOf(v.day) !== mondayOf(S.today) ? `&w=${mondayOf(v.day)}` : ""}`;
     } catch (e) { err.textContent = e instanceof Error ? e.message : "Couldn't save it. Try again."; btn.disabled = false; }
   });
 }
@@ -247,13 +279,13 @@ async function markForm(main: HTMLElement, q: URLSearchParams) {
   if (!days.includes(v.day)) days.unshift(v.day);
   const draw = () => draw2(main);
   const draw2 = (into: HTMLElement) => {
-    into.innerHTML = `<a class="bk" href="/schedule">${ICON("back")}Schedule</a><div class="ph"><div><h1>Mark a day</h1><p class="mu">Name a day so it stands out on your calendar.</p></div></div>
+    into.innerHTML = `<a class="bk" href="${R.base}">${ICON("back")}Schedule</a><div class="ph"><div><h1>Mark a day</h1><p class="mu">Name a day so it stands out on your calendar.</p></div></div>
 <div class="gm"><div class="st1"><form class="card" id="mkF" style="padding: 20px 22px" novalidate><label class="lab">Name<input name="label" value="${esc(v.label)}" maxlength="60" placeholder="Exam day" required></label>
 <div style="margin: 9px 0 16px" class="chs">${quick.map((t) => `<button type="button" class="ch" data-a="q" data-v="${t}">${t}</button>`).join("")}</div>
 <div style="max-width: 300px"><label class="lab">Date<select name="day">${days.map((d) => `<option value="${d}"${d === v.day ? " selected" : ""}>${dayLong(d)}</option>`).join("")}</select></label></div>
 <p class="lab" style="margin: 16px 0 8px">Colour</p><div role="radiogroup" aria-label="Colour" style="display: flex; gap: 10px">${colors.map((c, i) => `<button type="button" role="radio" aria-label="Colour ${i + 1}" aria-checked="${c === v.color}" data-a="c" data-v="${c}" style="width: 36px; height: 36px; border-radius: 50%; background: ${c}; box-shadow: ${c === v.color ? `0 0 0 3px #FFFFFF, 0 0 0 5px ${c}` : "none"}"></button>`).join("")}</div>
 <ul class="rl" style="margin-top: 14px"><li><span class="gr"><b>Every year</b><span class="mu bl">For birthdays and holidays</span></span><button type="button" role="switch" class="togl" aria-label="Every year" aria-checked="${v.yearly}" data-a="y"></button></li></ul>
-<p class="err" role="alert" id="mkErr" style="margin-top: 10px"></p><div class="act2"><button class="bt">Mark this day</button><a class="tx" href="/schedule">Cancel</a></div></form></div>
+<p class="err" role="alert" id="mkErr" style="margin-top: 10px"></p><div class="act2"><button class="bt">Mark this day</button><a class="tx" href="${R.base}">Cancel</a></div></form></div>
 <aside class="st1" id="mkSide"><section class="card " aria-labelledby="howitlooks"><div class="hb"><h2 id="howitlooks">How it looks</h2></div><div style="border-radius: 11px; background: ${v.color}; color: #FFFFFF; padding: 13px 15px"><b class="bl" style="font-size: 15px">${esc(v.label || "Your day")}</b><span style="font-size: 13px">${dayLong(v.day)}</span></div><p class="mu" style="margin-top: 11px">It shows on your day, week and list.</p></section></aside></div>`;
   };
   const read = () => { const f = document.getElementById("mkF") as HTMLFormElement; const d = new FormData(f); v.label = String(d.get("label") || ""); v.day = String(d.get("day") || v.day); };
@@ -275,19 +307,60 @@ async function markForm(main: HTMLElement, q: URLSearchParams) {
     try {
       await api.old("/api/teacher/marks", { method: "POST", body: { day: v.day, label: v.label.trim(), color: v.color, yearly: v.yearly } });
       sessionStorage.setItem("esToast", "Day marked");
-      location.href = `/schedule?d=${v.day}${mondayOf(v.day) !== mondayOf(S.today) ? `&w=${mondayOf(v.day)}` : ""}`;
+      location.href = `${R.base}?d=${v.day}${mondayOf(v.day) !== mondayOf(S.today) ? `&w=${mondayOf(v.day)}` : ""}`;
     } catch (e) { document.getElementById("mkErr")!.textContent = e instanceof Error ? e.message : "Couldn't save it."; }
   });
 }
 
 export async function renderScheduleWeb(root: HTMLElement, s: Shell) {
-  const main = learnerFrame(root, s, "schedule", "schedule", "Schedule");
+  R.teacher = false; R.base = "/schedule";
+  return run(learnerFrame(root, s, "schedule", "schedule", "Schedule"));
+}
+export async function renderTeacherScheduleWeb(root: HTMLElement, s: Shell) {
+  R.teacher = true; R.base = "/teacher-schedule";
+  return run(teacherFrame(root, s, "schedule", "teacher-schedule", "Schedule"));
+}
+
+// ---------------------------------------------------------------- a teacher's event (Web-Event-detail)
+async function eventDetail(main: HTMLElement, id: number, day: string) {
+  S.mon = mondayOf(day); await load();
+  const it = S.s!.items.find((x) => x.type === "event" && x.id === id && x.day === day) || S.s!.items.find((x) => x.type === "event" && x.id === id);
+  if (!it) { main.innerHTML = `<a class="bk" href="${R.base}">${ICON("back")}Schedule</a><p class="mu">That event isn't on your schedule any more.</p>`; return; }
+  const more = await loadSchedule(api, addDays(day, 1), addDays(day, 60)).catch(() => null);
+  const next = (more?.items || []).filter((x) => x.type === "event" && x.id === id).slice(0, 3);
+  const rep = it.repeat && it.repeat !== "none";
+  let tap = "";
+  const learners = (S.s!.learners || []).filter((l) => (it.shared_with || []).includes(l.id));
+  const draw = () => {
+    main.innerHTML = `<a class="bk" href="${R.base}?d=${it.day}">${ICON("back")}Schedule</a><div class="ph"><div><h1>${esc(it.title)}</h1><p class="mu">${dayLong(it.day)}, ${ampm(hm(it))} to ${ampm(`${Math.floor((mins(hm(it)) + it.minutes) / 60) % 24}:${String((mins(hm(it)) + it.minutes) % 60).padStart(2, "0")}`)}.</p></div><div class="phr"><a class="bt q" href="${R.base}?edit=${it.id}&d=${it.day}">Edit event</a></div></div>
+<div class="gm"><div class="st1"><section class="card " aria-labelledby="dt"><div class="hb"><h2 id="dt">Details</h2></div><ul class="rl"><li><span class="gr mu">Type</span><b>${esc(it.kind_label || "")}</b></li>${it.subject ? `<li><span class="gr mu">Subject</span><b>${esc(it.subject)}${it.grade ? `, ${esc(it.grade)}` : ""}</b></li>` : ""}<li><span class="gr mu">Repeats</span><b>${rep ? `Every week, until ${dayLong(it.repeat_until || it.day)}` : "Once"}</b></li>${it.location ? `<li><span class="gr mu">Room</span><b>${esc(it.location)}</b></li>` : ""}${it.link ? `<li><span class="gr mu">Online link</span><a class="tx" href="${esc(it.link)}" target="_blank" rel="noopener">Open link</a></li>` : ""}${learners.length ? `<li><span class="gr mu">Shared with</span><b>${esc(learners.map((l) => l.name).join(", "))}</b></li>` : ""}</ul>${it.notes ? `<p class="mu" style="margin-top: 10px">${esc(it.notes)}</p>` : ""}</section>
+<section class="card " aria-labelledby="dih"><div class="hb"><h2 id="dih">Did it happen?</h2></div>${it.status ? `<p><span class="tag ${it.status === "done" ? "gt" : ""}">${it.status === "done" ? "Yes, done" : "Missed"}</span></p>` : `<div style="display: flex; gap: 8px"><button type="button" class="bt" data-a="st" data-v="done">Yes, done</button><button type="button" class="bt q" data-a="st" data-v="missed">Missed</button></div>`}</section>
+<section class="card " aria-labelledby="del"><div class="hb"><h2 id="del">Delete this event</h2></div><p class="mu" style="margin-bottom: 10px">${rep ? "Choose which days to delete." : "This can't be undone."}</p><div style="display: flex; gap: 8px; flex-wrap: wrap">${rep ? `<button type="button" class="bt q" data-a="delOne">${tap === "one" ? "Tap again to delete this day" : "Only this day"}</button>` : ""}<button type="button" class="bt q" style="color: #A82424" data-a="delAll">${tap === "all" ? (rep ? "Tap again to delete every day" : "Tap again to delete") : rep ? "Every day" : "Delete event"}</button></div></section></div>
+<aside class="st1"><section class="card " aria-labelledby="cu"><div class="hb"><h2 id="cu">Coming up</h2></div>${next.length ? `<ul class="rl">${next.map((x) => `<li>${ICON("eventT")}<span class="gr"><b>${dayLong(x.day)}</b><span class="mu bl">${ampm(hm(x))}</span></span></li>`).join("")}</ul>` : `<p class="mu">Not again in the next two months.</p>`}</section>${rep ? `<section class="card " aria-labelledby="gk"><div class="hb"><h2 id="gk">Good to know</h2></div><p class="mu">Changes apply to every day this event repeats.</p></section>` : ""}</aside></div>`;
+  };
+  draw();
+  main.addEventListener("click", async (ev) => {
+    const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-a]"); if (!el) return;
+    try {
+      if (el.dataset.a === "st") { await api.old(`/api/teacher/events/${it.id}/status`, { method: "POST", body: { day: it.day, status: el.dataset.v } }); it.status = el.dataset.v; toast(it.status === "done" ? "Marked as done" : "Marked as missed"); draw(); }
+      else if (el.dataset.a === "delOne" || el.dataset.a === "delAll") {
+        const k = el.dataset.a === "delOne" ? "one" : "all";
+        if (tap !== k) { tap = k; draw(); return; }
+        await api.old(`/api/teacher/events/${it.id}${k === "one" ? `?scope=one&day=${it.day}` : ""}`, { method: "DELETE" });
+        sessionStorage.setItem("esToast", k === "one" ? "Deleted for that day" : "Event deleted"); location.href = `${R.base}?d=${it.day}`;
+      }
+    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save that"); }
+  });
+}
+
+async function run(main: HTMLElement) {
   const q = new URLSearchParams(location.search);
   S.today = nairobiDateKey();
   const t = sessionStorage.getItem("esToast"); if (t) { sessionStorage.removeItem("esToast"); toast(t); }
   try {
     if (q.get("add") || q.get("edit")) return await eventForm(main, q);
     if (q.get("mark")) return await markForm(main, q);
+    if (R.teacher && q.get("ev")) return await eventDetail(main, Number(q.get("ev")), q.get("d") || S.today);
     S.day = q.get("d") || S.today;
     S.mon = q.get("w") || mondayOf(S.day);
     if (mondayOf(S.day) !== S.mon) S.day = S.mon;
@@ -301,6 +374,13 @@ export async function renderScheduleWeb(root: HTMLElement, s: Shell) {
     const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-a]"); if (!el || !main.contains(el)) return;
     const a = el.dataset.a!, v = el.dataset.v ?? "";
     if (a === "day") { S.day = v; S.tap = ""; drawMain(main); url(); }
+    else if (a === "print") window.print();
+    else if (a === "show") { const k = v as keyof typeof R.show; R.show[k] = !R.show[k]; drawMain(main); }
+    else if (a === "status") {
+      const [id, day, st] = v.split("|");
+      try { await api.old(`/api/teacher/events/${id}/status`, { method: "POST", body: { day, status: st } }); toast(st === "done" ? "Marked as done" : "Marked as missed"); await load(); drawMain(main); }
+      catch (e) { toast(e instanceof Error ? e.message : "Couldn't save that"); }
+    }
     else if (a === "view") { S.view = v as St["view"]; drawMain(main); url(); }
     else if (a === "wk") {
       S.mon = v === "0" ? mondayOf(S.today) : addDays(S.mon, Number(v));

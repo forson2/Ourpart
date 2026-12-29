@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { SvgUri } from 'react-native-svg';
 
+import { TierMedal } from '@/components/brand/Badges';
 import { Bar } from '@/components/home/parts';
 import { Icon, fromFa } from '@/components/Icon';
 import { font, palette } from '@/constants/theme';
@@ -33,14 +34,9 @@ export const valueText = (b: Badge, v = b.value) =>
   b.key === 'veteran' ? (v >= 365 ? `${(v / 365).toFixed(1)} years` : `${Math.round(v / 30)} months`) : b.key === 'reliable' ? `${v}%` : num(v);
 const step = (b: Badge, n: number) => (b.key === 'veteran' ? (n >= 365 ? `${n / 365}y` : `${Math.round(n / 30)}mo`) : b.key === 'reliable' ? `${n}%` : num(n));
 
-/** A round medal in the badge's tier colour (grey until earned). */
+/** The badge's medal, drawn as the old site drew it: its tier's colour, grey with a lock until earned. */
 export function Medal({ b, size = 44 }: { b: Badge; size?: number }) {
-  const c = b.tier_color || '#94a3b8';
-  return (
-    <View style={[styles.medal, { width: size, height: size, borderRadius: size / 2, backgroundColor: `${c}1F`, borderColor: `${c}55` }]}>
-      <Icon name={fromFa(b.icon)} size={size * 0.45} color={c} />
-    </View>
-  );
+  return <TierMedal icon={b.icon} tier={b.tier} color={b.tier ? b.tier_color || undefined : undefined} unlocked={b.tier > 0} size={size} />;
 }
 
 /** One badge card from the Rankings page: its five tiers, what you have, and what the next tier needs. */

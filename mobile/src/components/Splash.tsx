@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CapMark, nameStyle as wordStyle, wordmarkGap } from '@/components/brand/Logo';
+import { CapMark, LOGO_LIGHT, nameStyle as wordStyle, wordmarkGap } from '@/components/brand/Logo';
 import { Backdrop, heroHeight, SHEET_OVERLAP } from '@/components/auth/Hero';
 import { motion } from '@/constants/theme';
 import { useIntro } from '@/lib/intro';
@@ -113,9 +113,12 @@ export function Splash({ ready, target }: { ready: boolean; target: 'auth' | 'ap
         style={[styles.logo, { left: LOGO_LEFT, top: insets.top + LOGO_TOP }, logoStyle]}
         onLayout={(e) => setLogo({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
       >
-        <View style={[styles.row, { gap: wordmarkGap(LOGO_SIZE) }]}>
+        {/* the same logo as everywhere (components/brand/Logo), on its white card as on the sign-in screen */}
+        <View style={[styles.row, styles.card, { gap: wordmarkGap(LOGO_SIZE) }]}>
           <CapMark size={LOGO_SIZE} />
-          <Animated.Text style={[wordStyle(LOGO_SIZE), nameStyle]}>Eschool</Animated.Text>
+          <Animated.Text style={[wordStyle(LOGO_SIZE), nameStyle]}>
+            E<Animated.Text style={{ color: LOGO_LIGHT }}>school</Animated.Text>
+          </Animated.Text>
         </View>
       </Animated.View>
       <View accessible accessibilityLabel="Eschool is opening" style={StyleSheet.absoluteFill} />
@@ -127,4 +130,5 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', zIndex: 100 },
   logo: { position: 'absolute' },
   row: { flexDirection: 'row', alignItems: 'center' },
+  card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 7 },
 });

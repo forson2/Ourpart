@@ -784,3 +784,61 @@ All learner pages now use the learner design (drawn in the browser from `web/kit
 | Sign in, create account, forgot and reset password, welcome steps | `/Login`, `/register`, `/forgot-password`, `/reset-password/<token>`, `/welcome` | `AuthShell.tsx`, `authPage.ts`, `welcome-skin.css` | `test_web_flow.py` |
 
 Every new page also loads the call engine (`/eschool-calls.js`), so calls ring on every page.
+
+Also on the new design: the progress report (`/progres?report=1`), Edit bio (`/profile?bio=1`), reporting a person
+(`/messages?u=<id>&report=1`), Switch account (`/switch-account`), "Eschool is paused" (`/paused`, plus a banner on
+every page while a parent has paused Eschool; new endpoint `GET /api/learner/pause`), the public Privacy policy and
+Terms (`/policies`), the empty leaderboard, the welcome steps' full-page layout (`welcome-skin.css`), the live
+classroom (`classroom-skin.css`) and the call screens (styles at the end of `learner-web.css`).
+Test: `python e2e/test_web_learner_last.py`.
+
+### Teacher website pages on the new design
+
+Drawn in the browser from `web/kit-src/t*.ts` in the teacher frame (`tframe.ts`), styled by
+`web/public/legacy/kit/teacher-web.css`. Each old page is still at `?old=1`. The teacher rules hold on every page:
+Eschool marks a lesson taught from the Eschool call (there is no "Mark as taught" button), lessons happen only in
+Eschool calls, money is in KES with its status, families pay Eschool (which keeps 15% and pays on the 1st), and
+cancelling, deleting and stopping need a second tap (stopping also needs a reason).
+
+| Page | Address | Code | Test |
+| --- | --- | --- | --- |
+| Schedule, event form and page, mark a day | `/teacher-schedule` | `lschedule.ts` | `test_web_teacher_schedule.py` |
+| My learners, a learner (lessons, private notes, badges), stop teaching | `/teacher-parent?tab=learners`, `?l=<id>`, `?stop=<id>` | `tlessons.ts` | `test_web_teacher_round1.py` |
+| Lessons, lesson report, cancel, book a lesson, lesson details, how it works | `/teacher-parent?tab=lessons`, `?report=`, `?cancel=`, `?book=`, `?details=1`, `?how=1` | `tlessons.ts` | `test_web_teacher_round1.py` |
+| Payments | `/teacher-parent?tab=pay` | `tlessons.ts` | `test_web_teacher_round1.py` |
+| Live classes (coming up, past, empty), plan a class, class ended | `/teacher-live`, `?plan=1`, `?ended=<id>` | `tlive.ts` | `test_web_teacher_round1.py` |
+| The live studio, in the design's look | `/teacher-live/studio/<id>` | `studio-skin.css` over the old studio | `test_web_teacher_round1.py` |
+| Messages and quick replies (kept in the browser) | `/teacher-messages`, `?replies=1` | `lmessages.ts` (shared with learners) | `test_web_teacher_round1.py` |
+| Progress: overview, learners, lessons, live classes, money, download | `/teacher-progress?tab=` | `tprogress.ts` | `test_web_teacher_round1.py` |
+| Rankings (my ranking, new teacher, all teachers, how it works with "Try it"), Badges, Legends, a Legend | `/teacher-rankings`, `?tab=all|how|badges|legends`, `?legend=<key>` | `trank.ts` | `test_web_teacher_round2.py` |
+| Profile (overview, reviews, badges, rankings), new teacher, what families see, Edit profile, answer a review | `/teacher-profile`, `?tab=`, `?visitor=1`, `?edit=1`, `?reply=<id>` | `tprofile.ts` | `test_web_teacher_round2.py` |
+| Settings (profile, teaching, earnings, notifications, security, privacy, appearance, policies), what families see | `/teacher-settings?s=`, `?s=visible` | `taccount.ts` | `test_web_teacher_round2.py` |
+| Help (my tickets, empty, questions, contact us) and a ticket | `/teacher-support?tab=`, `?t=<id>` | `taccount.ts` | `test_web_teacher_round2.py` |
+| Notifications and Search (the same addresses as learners; a teacher gets the teacher design) | `/notifications`, `/search` | `taccount.ts` | `test_web_teacher_round2.py` |
+| Requests when empty or paused, and the new-teacher dashboard ("Finish your profile", "Start here") | `/teacher-requests`, `/teacher-dashboard` | `treq.ts`, `tdash.ts` | `test_web_teacher.py`, `test_web_teacher_round2.py` |
+
+The teacher's own list of live classes (`GET /api/live-classes?mine=1`) now also gives each class's reminders,
+learners who joined and chat messages.
+
+### One Eschool logo, tab icon and badge look everywhere
+
+Every page and every account (learner, parent, teacher, admin), the website and the app, use the old Eschool logo:
+Font Awesome's graduation cap in blue, "E" in blue (#4361ee) and "school" in light blue (#4cc9f0), Poppins Bold.
+
+- Website: `web/kit-src/brand.ts` (pages drawn in the browser), `web/src/lib/brand.ts` (sign-in, welcome, policies,
+  and `brandHtml()` for every old page passed through), styles in `web/public/legacy/kit/brand.css`. The cap's shape
+  is in `web/src/lib/cap.json`.
+- Tab icon: the old pages' icon (a cap in a blue-to-teal gradient on a dark square), `FAVICON` in `web/src/lib/brand.ts`.
+- App: `mobile/src/components/brand/Logo.tsx` (Poppins Bold in `mobile/assets/fonts`). On a blue screen the logo sits
+  on a small white card, so its colours never change.
+- Badges as the old Achievements page drew them: medals in the tier's colour, coloured circles for other
+  achievements, crest pictures for Legendary badges (grey with a gold lock until earned), and the badge picture as the
+  profile picture. Website: `medal()`, `crest()` in `web/kit-src/brand.ts`; app: `mobile/src/components/brand/Badges.tsx`.
+
+### Sign in and Create account (new look)
+
+From the learner design's updated Web-Main, Web-Sign-in-error and Web-Create-account: a white card between the public
+site's top bar (the same as the home page) and a dark footer. Same addresses, fields and form posts as before.
+Code: `web/src/app/Login/page.tsx`, `web/src/app/register/page.tsx`, `web/src/legacy/markup/AuthCard.tsx`
+(card, footer and icons), `web/src/legacy/scripts/AuthScript.tsx`; styles `web/public/legacy/kit/auth-card.css`.
+Test: `e2e/test_web_auth_pages.py`.

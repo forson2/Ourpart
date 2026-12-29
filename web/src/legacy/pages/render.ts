@@ -12,6 +12,7 @@ import * as Intro from "./Intro";
 import * as ResetPassword from "./ResetPassword";
 import * as Services from "./Services";
 import * as Support from "./Support";
+import { brandHtml } from "@/lib/brand";
 
 type Page = { TEMPLATE: string; VARS: string[]; VARIANTS: Record<string, string> };
 const PAGES: Record<string, Page> = Object.fromEntries(
@@ -51,7 +52,7 @@ export async function serveOldPage(request: Request, answered?: Response): Promi
   if (html === undefined) return new Response("Not Found", { status: 404 });   // a page not moved to the new site yet
   const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
   for (const c of r.headers.getSetCookie()) headers.append("set-cookie", c);
-  return new Response(fillPage(html, context), { status: r.status, headers });
+  return new Response(brandHtml(fillPage(html, context)), { status: r.status, headers });
 }
 
 /** Route handlers for an old page address. */

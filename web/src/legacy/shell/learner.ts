@@ -6,6 +6,7 @@ import { ROLE_HOME, type Role } from "@eschool/shared";
 
 import { apiFetch } from "@/lib/session";
 import { fill, type Values } from "./fill";
+import { brandHtml } from "@/lib/brand";
 
 type Shell = {
   user_id: number; firstname: string; lastname: string; email: string; role: Role; avatar_url: string | null;
@@ -62,5 +63,5 @@ export async function learnerPage(
 const KIT = '<link rel="stylesheet" href="/legacy/kit/learner-kit.css?v=4">\n<script src="/legacy/kit/learner-kit.js?v=4" defer></script>\n';
 export function withKit(html: string): string {
   const at = html.lastIndexOf("</body>");
-  return at < 0 ? html + KIT : html.slice(0, at) + KIT + html.slice(at);
+  return brandHtml(at < 0 ? html + KIT : html.slice(0, at) + KIT + html.slice(at));
 }

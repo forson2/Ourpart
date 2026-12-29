@@ -37,6 +37,8 @@ export default function RootLayout() {
     OpenSans_500Medium: require('../../assets/fonts/OpenSans_500Medium.ttf'),
     OpenSans_600SemiBold: require('../../assets/fonts/OpenSans_600SemiBold.ttf'),
     OpenSans_700Bold: require('../../assets/fonts/OpenSans_700Bold.ttf'),
+    // the Eschool logo's face (the old site's logo, Poppins Bold; SIL Open Font License)
+    Poppins_700Bold: require('../../assets/fonts/Poppins_700Bold.ttf'),
   });
   const fontsReady = fontsLoaded || !!fontError;
 

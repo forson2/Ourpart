@@ -10,7 +10,7 @@ export function AuthScript({ kind }: { kind: "login" | "register" }) {
         const i = b.parentElement!.querySelector("input")!;
         const show = i.type === "password";
         i.type = show ? "text" : "password";
-        b.textContent = show ? "Hide" : "Show";
+        if (!b.querySelector("svg")) b.textContent = show ? "Hide" : "Show";
         b.setAttribute("aria-pressed", String(show));
         b.setAttribute("aria-label", show ? "Hide password" : "Show password");
       };
@@ -27,7 +27,9 @@ export function AuthScript({ kind }: { kind: "login" | "register" }) {
       const paint = () => {
         const n = pw.value ? score(pw.value) : 0;
         bars.forEach((b, i) => { b.style.background = i < n ? ["#C42B2B", "#E3911C", "#4361EE", "#12A07C"][n - 1] : "#E6E9F0"; });
-        say.textContent = pw.value ? ["Too weak", "Weak", "Good", "Strong"][Math.max(0, n - 1)] + ". 8 characters, with a capital, a number and a symbol." : "8 characters, with a capital, a number and a symbol.";
+        say.textContent = pw.value ? ["Too weak", "Weak", "Good", "Strong"][Math.max(0, n - 1)] : "—";
+        const ok: Record<string, boolean> = { len: pw.value.length >= 8, up: /[A-Z]/.test(pw.value), num: /\d/.test(pw.value), sym: /[^A-Za-z0-9]/.test(pw.value) };
+        document.querySelectorAll<HTMLElement>("[data-rule]").forEach((li) => li.classList.toggle("ok", ok[li.dataset.rule!]));
         match.textContent = cf.value && cf.value !== pw.value ? "The passwords don't match yet." : "";
       };
       pw.oninput = paint; cf.oninput = paint; paint();
@@ -47,7 +49,7 @@ export function AuthScript({ kind }: { kind: "login" | "register" }) {
     } else {
       form?.addEventListener("submit", (ev) => {
         const e = (document.getElementById("email") as HTMLInputElement).value.trim(), p = (document.getElementById("password") as HTMLInputElement).value;
-        if (!e || !p) { ev.preventDefault(); const er = document.querySelector(".errt") || document.createElement("span"); er.className = "errt"; er.setAttribute("role", "alert"); er.textContent = "Type your email and password."; form.querySelector(".pw")!.after(er); return; }
+        if (!e || !p) { ev.preventDefault(); const er = document.querySelector(".errt") || document.createElement("span"); er.className = "errt"; er.setAttribute("role", "alert"); er.textContent = "Type your email and password."; if (!er.parentElement) { er.className = "ac-err errt"; form.prepend(er); } return; }
         if (btn) { btn.disabled = true; btn.textContent = "Signing in…"; }
       });
     }

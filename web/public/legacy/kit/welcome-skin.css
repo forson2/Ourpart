@@ -5,8 +5,8 @@ body{background:#F7F8FB!important;font-family:Figtree,system-ui,sans-serif!impor
 .wl,.wl *{font-family:Figtree,system-ui,sans-serif!important}
 .wl{background:#F7F8FB!important;background-image:none!important}
 .wl::before,.wl::after{display:none!important}
-.wl-body,.wl>div:not(.wl-top){border-radius:14px!important;border:1px solid #E8EBF2!important;box-shadow:none!important}
-.wl-brand{color:#191E33!important;-webkit-text-fill-color:#191E33!important;background:none!important;font-weight:650!important}
+.wl-body,.wl>div:not(.wl-top){border-radius:0!important;border:0!important;box-shadow:none!important;background:transparent!important}
+.wl-brand{background:none!important;display:inline-flex}.wl-brand .es-logo,.wl-brand .es-name{-webkit-text-fill-color:currentColor!important}
 .wl-kick{color:#5A6278!important;letter-spacing:0!important;text-transform:none!important;font-weight:500!important}
 .wl h1,.wl h2,#wlTitle{color:#191E33!important;font-weight:650!important;letter-spacing:-.015em!important}
 .wl-grades button,.wl-opt,.wl-careers button,.wl-list button{border:1px solid #DCE0EA!important;border-radius:11px!important;background:#fff!important;color:#191E33!important;box-shadow:none!important}
@@ -17,3 +17,17 @@ body{background:#F7F8FB!important;font-family:Figtree,system-ui,sans-serif!impor
 .wl-steps span,.wl-steps i{background:#E6E9F0!important}
 .wl-steps .on,.wl-steps span.on,.wl-steps i.on{background:#4361EE!important}
 .wl-skip{color:#5A6278!important}
+/* the design's full-page layout: a white top bar with the logo and the steps, the step in the middle of the page */
+.wl{position:fixed!important;inset:0!important;max-width:none!important;width:auto!important;margin:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;overflow:auto!important;padding:0!important;transform:none!important}
+.wl-top{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:16px 28px!important;background:#fff!important;border-bottom:1px solid #E8EBF2!important;margin:0!important;position:relative}
+.wl-brand::before{content:none}
+.wl-steps{gap:4px!important;position:absolute!important;left:0;right:0;bottom:-3px}
+.wl-steps i{flex:1!important;width:auto!important;height:3px!important;border-radius:0!important;background:#E6E9F0!important}
+.wl-steps i.on{background:#4361EE!important}
+.wl-body{flex:1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;max-width:760px!important;width:100%!important;margin:0 auto!important;padding:40px 24px!important;border:0!important;background:transparent!important}
+.wl-body h1,.wl-body h2,#wlTitle{font-size:26px!important;line-height:32px!important}
+.wl-grades{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important;width:100%!important;max-width:640px;margin:22px auto 0!important}
+.wl-grades button{height:64px!important;font-size:17px!important;font-weight:650!important}
+.wl-careers{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;width:100%!important;text-align:left!important;margin-top:22px!important}
+.wl-foot{justify-content:center!important;gap:16px!important;border:0!important;border-top:0!important;background:transparent!important;padding:0 24px 48px!important;box-shadow:none!important}
+@media(max-width:720px){.wl-grades{grid-template-columns:repeat(3,minmax(0,1fr))!important}.wl-careers{grid-template-columns:minmax(0,1fr)!important}}

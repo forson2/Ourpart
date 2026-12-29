@@ -1,0 +1,20 @@
+/* The live classroom (/live?watch=<id>) in the learner design's look (Web-Live-class): Figtree, the dark stage,
+   a white chat panel and the design's round controls. The classroom and its script are unchanged. */
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(/legacy/kit/fonts/Figtree.woff2) format('woff2')}
+.lw,.lw *{font-family:Figtree,system-ui,sans-serif!important}
+.lw{--lw-accent:#4361EE!important;--lw-accent-2:#2F49C9!important}
+.lw-top{background:#141A2E!important;color:#fff!important;border-radius:14px!important;border:0!important}
+.lw-top .lw-muted,.lw-top small{color:#C9D1F2!important}
+.lw-player{background:#1F2642!important;border-radius:14px!important}
+.lw-pbtn{border-radius:50%!important;width:44px!important;height:44px!important;background:#2D3561!important}
+.lw-card{border-radius:14px!important;border:1px solid #E8EBF2!important;box-shadow:none!important}
+.lw-btn{border-radius:9px!important}
+.lw-cd{font-family:Figtree,system-ui,sans-serif!important;font-weight:700!important}
+.lw-chip,.lw-badge{border-radius:8px!important}
+
+/* the classroom fills the screen, as in the design: dark stage and controls, the white chat on the right */
+.lw{position:fixed!important;inset:0!important;z-index:5000!important;background:#141A2E!important;overflow:auto!important;padding:16px 20px!important;max-width:none!important;margin:0!important;--lw-surface:#fff}
+.lw-below .lw-card{background:#1F2642!important;border-color:#2D3561!important;color:#fff!important}
+.lw-below .lw-card .lw-muted{color:#C9D1F2!important}
+.lw-side .lw-card{background:#fff!important}
+.lw-btn.leave{background:#DC3545!important;color:#fff!important;border-color:#DC3545!important}

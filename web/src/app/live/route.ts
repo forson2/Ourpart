@@ -9,5 +9,11 @@ import { oldLearnerRoute } from "@/legacy/shell/oldLearnerRoute";
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   if (!q.get("watch") && q.get("old") !== "1") return kitPage("live", "/live", "Live classes");
-  return oldLearnerRoute(request, "/live", Page);
+  const r = await oldLearnerRoute(request, "/live", Page);
+  if (!q.get("watch") || !(r.headers.get("content-type") || "").includes("text/html")) return r;
+  // the classroom in the learner design's look (public/legacy/kit/classroom-skin.css)
+  const html = (await r.text()).replace("</head>", '<link rel="stylesheet" href="/legacy/kit/classroom-skin.css?v=3"></head>');
+  const headers = new Headers(r.headers);
+  headers.delete("content-length");
+  return new Response(html, { status: r.status, headers });
 }

@@ -52,7 +52,10 @@ export const IC = (k: string, w = 18) => (P[k] ? sv(P[k], w) : FICON(k));
 export const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 /** An avatar: the person's picture, or their initials in the design's blue circle. */
 export const avatar = (name: string, url?: string | null, px = 38) =>
-  url ? `<img class="av" src="${url}" alt="" style="width: ${px}px; height: ${px}px; object-fit: cover; flex: none">` : `<span class="av" style="width: ${px}px; height: ${px}px; flex: none">${initials(name).replace(/[<>&"]/g, "")}</span>`;
+  // a badge picture is shown whole, with no circle behind it, as the old pages did
+  url ? (/\/(badge-dp|teacher-dp|badge-art|teacher-legend)\//.test(url)
+    ? `<img class="av" src="${url}" alt="" style="width: ${px}px; height: ${px}px; object-fit: contain; flex: none; border-radius: 0; background: none">`
+    : `<img class="av" src="${url}" alt="" style="width: ${px}px; height: ${px}px; object-fit: cover; flex: none">`) : `<span class="av" style="width: ${px}px; height: ${px}px; flex: none">${initials(name).replace(/[<>&"]/g, "")}</span>`;
 /** The click helper every page uses: data-a="action" data-v="value". */
 export function onAct(main: HTMLElement, fn: (a: string, v: string, el: HTMLElement, ev: Event) => void | Promise<void>) {
   main.addEventListener("click", (ev) => {

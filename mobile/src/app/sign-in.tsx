@@ -94,7 +94,7 @@ export default function SignIn() {
         >
           <View style={{ height: hero }}>
             <Backdrop />
-            <Wordmark size={24} style={{ position: 'absolute', left: 24, top: insets.top + 16 }} />
+            <Wordmark size={24} onDark style={{ position: 'absolute', left: 24, top: insets.top + 16 }} />
             <Animated.View style={[styles.art, { top: insets.top + 16 }, art]}>
               <Constellation />
             </Animated.View>

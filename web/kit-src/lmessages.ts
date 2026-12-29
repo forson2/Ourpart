@@ -8,7 +8,9 @@ import type { ChatMessage, ChatUser, Conversation, Person } from "@/lib/messages
 
 import { api, type Shell } from "./api";
 import { learnerFrame, setCount, toast } from "./lframe";
+import { teacherFrame } from "./tframe";
 import { IC, avatar, back, card, errMsg, failPage, head, onAct, plural } from "./licons";
+import { renderReportPerson } from "./lextra";
 import { esc } from "./ui";
 
 // the same helpers as mobile/src/lib/messages.ts (that file also loads phone-only modules, so not imported here)
@@ -36,6 +38,12 @@ const calls = () => (window as unknown as { EschoolCalls?: Calls }).EschoolCalls
 const roleWord = (r?: string) => ({ teacher: "Teacher", parent: "Parent", admin: "Eschool team", student: "Learner", learner: "Learner" } as Record<string, string>)[r || ""] || "";
 
 type Conv = Conversation & { role?: string; blocked?: boolean; muted?: boolean; online?: boolean };
+/** The teacher website shows the same chats at /teacher-messages, in the teacher frame, with quick replies. */
+export const MR = { teacher: false, base: "/messages" };
+const QR_KEY = "esQuickReplies";
+export const QR_DEFAULT = ["Thank you, I’ve received it. I’ll get back to you today.", "Great work! Keep it up.", "Could you send me a photo of your working so I can see where it went wrong?"];
+const quick = (): string[] => { try { const v = JSON.parse(localStorage.getItem(QR_KEY) || "null"); return Array.isArray(v) ? v : QR_DEFAULT; } catch { return QR_DEFAULT; } };
+
 const M = {
   me: 0, convs: [] as Conv[], q: "", found: [] as Person[], open: 0, user: null as ChatUser | null,
   msgs: [] as ChatMessage[], draft: "", timer: 0, ctimer: 0, sending: false,
@@ -71,8 +79,8 @@ function bubbles() {
 }
 function chatHtml() {
   if (!M.open) {
-    return M.convs.length ? `<div style="margin: auto; text-align: center; padding: 40px" class="mu">${IC("chat", 28).replace("display: block", "display: block; margin: 0 auto 10px")}Pick a chat, or search for a friend, teacher or family member.</div>`
-      : `<div style="margin: auto; text-align: center; padding: 40px; max-width: 360px">${IC("chat", 30).replace("display: block", "display: block; margin: 0 auto 12px; color: #4361EE")}<b class="bl" style="font-size: 16px">No messages yet</b><p class="mu" style="margin: 6px 0 14px">Chat with friends, your teachers and your family. Add friends first, then say hello.</p><a class="bt" href="/messages?tab=friends">Find friends</a></div>`;
+    return M.convs.length ? `<div style="margin: auto; text-align: center; padding: 40px" class="mu">${IC("chat", 28).replace("display: block", "display: block; margin: 0 auto 10px")}${MR.teacher ? "Pick a chat, or search for a learner, parent or teacher." : "Pick a chat, or search for a friend, teacher or family member."}</div>`
+      : `<div style="margin: auto; text-align: center; padding: 40px; max-width: 360px">${IC("chat", 30).replace("display: block", "display: block; margin: 0 auto 12px; color: #4361EE")}<b class="bl" style="font-size: 16px">No messages yet</b>${MR.teacher ? `<p class="mu" style="margin: 6px 0 14px">Families and learners you teach can write to you here. You can also start a chat with a learner or parent.</p><a class="bt" href="/teacher-parent?tab=learners">My learners</a>` : `<p class="mu" style="margin: 6px 0 14px">Chat with friends, your teachers and your family. Add friends first, then say hello.</p><a class="bt" href="${MR.base}?tab=friends">Find friends</a>`}</div>`;
   }
   const u = M.user;
   const c = M.convs.find((x) => x.id === M.open);
@@ -80,13 +88,13 @@ function chatHtml() {
   const can = u ? u.can_message && !u.blocked : true;
   const why = u?.blocked ? "You blocked this person. Unblock them in the chat options to write again." : u && !u.can_message ? u.reason || "You can't message this person." : "";
   return `<div class="mh">${avatar(name, u?.user.avatar_url ?? c?.avatar_url)}<span class="gr"><b>${esc(name)}</b><span class="mu bl">${esc(roleWord(u?.user.role || c?.role))}</span></span>
-<button type="button" class="ib" aria-label="Voice call" data-a="call" data-v="audio"${can ? "" : " disabled"}>${IC("phone")}</button><button type="button" class="ib" aria-label="Video call" data-a="call" data-v="video"${can ? "" : " disabled"}>${IC("video")}</button><a class="ib" href="/messages?u=${M.open}&options=1" aria-label="Chat options">${IC("dots")}</a></div>
+<button type="button" class="ib" aria-label="Voice call" data-a="call" data-v="audio"${can ? "" : " disabled"}>${IC("phone")}</button><button type="button" class="ib" aria-label="Video call" data-a="call" data-v="video"${can ? "" : " disabled"}>${IC("video")}</button><a class="ib" href="${MR.base}?u=${M.open}&options=1" aria-label="Chat options">${IC("dots")}</a></div>
 <div class="mb2" id="msBody" aria-live="polite"><p class="mu" style="text-align: center; margin: auto auto 10px">Only the two of you can read this chat, and Eschool staff if it is reported.</p>${bubbles()}</div>
-${why ? `<p class="mu" role="status" style="padding: 12px 18px; background: #FFFFFF; border-top: 1px solid #E8EBF2">${IC("lock", 14).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(why)}</p>` : `<form class="mf" id="msForm"><button type="button" class="ib" aria-label="Attach a file" data-a="attach">${IC("clip")}</button><input type="file" id="msFile" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,image/*"><input class="tin" id="msInput" style="margin: 0; flex: 1" aria-label="Message" placeholder="Type a message" maxlength="2000" autocomplete="off" value="${esc(M.draft)}"><button class="bt"${M.sending ? " disabled" : ""}>${IC("send", 16)}Send</button></form>`}`;
+${why ? `<p class="mu" role="status" style="padding: 12px 18px; background: #FFFFFF; border-top: 1px solid #E8EBF2">${IC("lock", 14).replace("display: block", "display: inline-block; vertical-align: -2px")} ${esc(why)}</p>` : `${MR.teacher ? `<div class="chs" style="padding: 10px 18px 0; background: #FFFFFF; border-top: 1px solid #E8EBF2" aria-label="Quick replies">${quick().slice(0, 3).map((t, i) => `<button type="button" class="ch" data-a="qr" data-v="${i}" title="${esc(t)}" style="max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">${esc(t)}</button>`).join("")}<a class="tx" href="${MR.base}?replies=1" style="align-self: center">More</a></div>` : ""}<form class="mf" id="msForm"><button type="button" class="ib" aria-label="Attach a file" data-a="attach">${IC("clip")}</button><input type="file" id="msFile" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,image/*"><input class="tin" id="msInput" style="margin: 0; flex: 1" aria-label="Message" placeholder="Type a message" maxlength="2000" autocomplete="off" value="${esc(M.draft)}"><button class="bt"${M.sending ? " disabled" : ""}>${IC("send", 16)}Send</button></form>`}`;
 }
 function paint(main: HTMLElement, all = true) {
   if (all) {
-    main.innerHTML = `<section class="ml" aria-label="Chats"><div class="hb" style="margin-bottom: 12px"><h1>Messages</h1><a class="tx" href="/messages?group=1">Group call</a></div><label class="fld" style="flex: none">${IC("search", 16)}<input type="search" id="msQ" aria-label="Search chats" placeholder="Search friends, teachers, family" value="${esc(M.q)}" autocomplete="off"></label><div class="mlist" id="msList">${listHtml()}</div></section><section class="mr" aria-label="Chat" id="msChat">${chatHtml()}</section>`;
+    main.innerHTML = `<section class="ml" aria-label="Chats"><div class="hb" style="margin-bottom: 12px"><h1>Messages</h1><a class="tx" href="${MR.base}?group=1">Group call</a></div><label class="fld" style="flex: none">${IC("search", 16)}<input type="search" id="msQ" aria-label="Search chats" placeholder="${MR.teacher ? "Learners, parents, teachers" : "Search friends, teachers, family"}" value="${esc(M.q)}" autocomplete="off"></label><div class="mlist" id="msList">${listHtml()}</div></section><section class="mr" aria-label="Chat" id="msChat">${chatHtml()}</section>`;
   } else {
     const l = document.getElementById("msList"); if (l) l.innerHTML = listHtml();
   }
@@ -106,12 +114,17 @@ async function loadConvs() {
 }
 async function openChat(main: HTMLElement, id: number) {
   M.open = id; M.msgs = []; M.user = null; M.draft = "";
-  history.replaceState(null, "", `/messages?u=${id}`);
+  history.replaceState(null, "", `${MR.base}?u=${id}`);
   paint(main);
   try {
     const [u, t] = await Promise.all([api.old<ChatUser>(`/messages/user/${id}`), api.old<ChatMessage[]>(`/messages/conversation/${id}?limit=200`)]);
     if (M.open !== id) return;
+    // a message sent while the chat was still loading stays on screen
+    const sent = M.msgs.filter((m) => m.pending || m.failed || m.id > 0);
     M.user = u; M.msgs = Array.isArray(t) ? t : [];
+    for (const m of sent) if (!M.msgs.some((x) => x.id === m.id)) M.msgs.push(m);
+    const draft = (document.getElementById("msInput") as HTMLInputElement | null)?.value || "";
+    if (draft) M.draft = draft;
     const c = M.convs.find((x) => x.id === id); if (c) c.unread = 0;
     setCount("msgs", M.convs.reduce((s, x) => s + (x.unread || 0), 0));
     document.getElementById("msChat")!.innerHTML = chatHtml(); paint(main, false);
@@ -164,9 +177,9 @@ async function optionsPage(main: HTMLElement, id: number) {
   const draw = () => {
     const rows: [string, string, string, string, string, string][] = [
       ["ban", u.blocked ? `Unblock ${first}` : `Block ${first}`, u.blocked ? "They can message and call you again." : "They can't message or call you. You can undo it any time.", "block", u.blocked ? "Unblock" : S.tap === "block" ? "Tap again to block" : "Block", u.blocked ? "pill" : "pill rd"],
-      ["flag", `Report ${first}`, "They won't be told who reported them.", "reportOpen", S.reportOpen ? "Close" : "Report", "pill rd"],
+      ["flag", `Report ${first}`, "They won't be told who reported them.", "reportGo", "Report", "pill rd"],
     ];
-    main.innerHTML = `${back(`/messages?u=${id}`, "Messages")}${head(`Chat with ${esc(first)}`, "Choose what happens in this chat.")}
+    main.innerHTML = `${back(`${MR.base}?u=${id}`, "Messages")}${head(`Chat with ${esc(first)}`, "Choose what happens in this chat.")}
 <div class="gm"><div class="st1">${card("tc", "This chat", `<ul class="rl"><li><span class="gr"><b>Notifications</b><span class="mu bl">Tell me when ${esc(first)} writes</span></span><button type="button" role="switch" class="togl" aria-label="Notifications" aria-checked="${!u.muted}" data-a="mute"></button></li></ul>`)}
 ${card("sw", "If something is wrong", `<ul class="rl">${rows.map(([ic, b, s, a, t, c]) => `<li><i class="tile" style="width: 36px; height: 36px; background: #F1F3F8; color: #5A6278">${IC(ic, 17)}</i><span class="gr"><b>${b}</b><span class="mu bl">${s}</span></span><button type="button" class="${c}" data-a="${a}">${t}</button></li>`).join("")}</ul>
 ${S.reportOpen ? `<form id="rpF" style="margin-top: 12px"><p class="lab" style="margin-bottom: 8px">What happened?</p><div class="chs">${REPORT_REASONS.map((r) => `<button type="button" class="ch" aria-pressed="${S.reason === r}" data-a="reason" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div><label style="display: flex; gap: 8px; align-items: center; margin-top: 12px"><input type="checkbox" id="rpBlock" checked> Also block ${esc(first)}</label><div class="act2"><button class="bt"${S.reason ? "" : " disabled"}>Send report</button></div></form>` : ""}`)}</div>
@@ -180,7 +193,8 @@ ${card("ct", "Call together", `<div style="display: flex; gap: 8px; flex-wrap: w
       else if (a === "block") {
         if (!u.blocked && S.tap !== "block") { S.tap = "block"; draw(); return; }
         await api.old(`/messages/block/${id}`, { method: u.blocked ? "DELETE" : "POST" }); u.blocked = !u.blocked; S.tap = ""; toast(u.blocked ? `${first} is blocked` : `${first} is unblocked`);
-      } else if (a === "reportOpen") S.reportOpen = !S.reportOpen;
+      } else if (a === "reportGo") { location.href = `${MR.base}?u=${id}&report=1`; return; }
+      else if (a === "reportOpen") S.reportOpen = !S.reportOpen;
       else if (a === "reason") S.reason = v;
       else if (a === "call") { callPerson(u.user, v as "audio" | "video"); return; }
       draw();
@@ -203,16 +217,16 @@ function callPerson(p: { id: number; name: string; avatar_url?: string | null },
 // ---------------------------------------------------------------- group call picker
 async function groupPage(main: HTMLElement) {
   let fr: { friends: { id: number; name: string; avatar_url: string | null }[] };
-  try { fr = await api.old("/api/friends"); } catch (e) { failPage(main, "Group call", e); return; }
+  try { fr = MR.teacher ? { friends: [] } : await api.old("/api/friends"); } catch (e) { failPage(main, "Group call", e); return; }
   const people = [...fr.friends, ...M.convs.filter((c) => c.role !== "admin" && !fr.friends.some((f) => f.id === c.id)).map((c) => ({ id: c.id, name: c.name, avatar_url: c.avatar_url }))];
   const max = (calls()?.maxGroup || 8) - 1;
   const pick = new Set<number>(); let kind: "audio" | "video" = "video";
   const draw = () => {
-    main.innerHTML = `${back("/messages", "Messages")}${head("Start a group call", `Pick up to ${max} people. They get a Join bar on any page.`)}
+    main.innerHTML = `${back(MR.base, "Messages")}${head("Start a group call", `Pick up to ${max} people. They get a Join bar on any page.`)}
 <div class="gm"><div class="st1"><section class="card"><label class="lab">Call name<input id="gcT" maxlength="60" placeholder="Maths revision group"></label>
-<p class="lab" style="margin: 16px 0 8px">Who to call</p>${people.length ? `<ul class="rl">${people.map((p) => `<li><label style="display: flex; align-items: center; gap: 11px; width: 100%; cursor: pointer">${avatar(p.name, p.avatar_url)}<span class="gr"><b>${esc(p.name)}</b></span><input type="checkbox" data-a="pick" data-v="${p.id}"${pick.has(p.id) ? " checked" : ""}${!pick.has(p.id) && pick.size >= max ? " disabled" : ""} aria-label="Call ${esc(p.name)}"></label></li>`).join("")}</ul>` : `<p class="mu">Add friends first, then you can call them together.</p>`}
+<p class="lab" style="margin: 16px 0 8px">Who to call</p>${people.length ? `<ul class="rl">${people.map((p) => `<li><label style="display: flex; align-items: center; gap: 11px; width: 100%; cursor: pointer">${avatar(p.name, p.avatar_url)}<span class="gr"><b>${esc(p.name)}</b></span><input type="checkbox" data-a="pick" data-v="${p.id}"${pick.has(p.id) ? " checked" : ""}${!pick.has(p.id) && pick.size >= max ? " disabled" : ""} aria-label="Call ${esc(p.name)}"></label></li>`).join("")}</ul>` : `<p class="mu">${MR.teacher ? "Start a chat with your learners or their parents first, then you can call them together." : "Add friends first, then you can call them together."}</p>`}
 <div class="seg" role="group" aria-label="Call type" style="margin: 16px 0 0; width: max-content">${(["video", "audio"] as const).map((k) => `<button type="button" aria-pressed="${kind === k}" data-a="kind" data-v="${k}">${k === "video" ? "Video" : "Voice"}</button>`).join("")}</div>
-<div class="act2"><button type="button" class="bt" data-a="go"${pick.size ? "" : " disabled"}>${IC("video", 16)}Start the call${pick.size ? ` with ${plural(pick.size, "person", "people")}` : ""}</button><a class="tx" href="/messages">Cancel</a></div></section></div>
+<div class="act2"><button type="button" class="bt" data-a="go"${pick.size ? "" : " disabled"}>${IC("video", 16)}Start the call${pick.size ? ` with ${plural(pick.size, "person", "people")}` : ""}</button><a class="tx" href="${MR.base}">Cancel</a></div></section></div>
 <aside class="st1">${card("gtk", "Good to know", `<p class="mu">Everyone in the call can add more people, up to ${max + 1} in all. Only people you are allowed to message can be called.</p>`)}</aside></div>`;
   };
   draw();
@@ -239,7 +253,7 @@ async function friendsPage(main: HTMLElement) {
   };
   const btnFor = (p: FP) => {
     const st = p.state || (F.d!.sent.some((x) => x.id === p.id) ? "sent" : "none");
-    if (st === "friends") return `<a class="pill" href="/messages?u=${p.id}">Message</a>`;
+    if (st === "friends") return `<a class="pill" href="${MR.base}?u=${p.id}">Message</a>`;
     if (st === "sent" || st === "requested") return `<button type="button" class="pill" data-a="cancel" data-v="${p.id}">${F.tap === `c${p.id}` ? "Tap again to cancel" : "Sent"}</button>`;
     if (st === "incoming" || st === "pending") return `<button type="button" class="pill on" data-a="add" data-v="${p.id}">Accept</button>`;
     return `<button type="button" class="pill" data-a="add" data-v="${p.id}">Add</button>`;
@@ -248,7 +262,7 @@ async function friendsPage(main: HTMLElement) {
     const d = F.d!;
     const q = F.q.trim().toLowerCase();
     const mine = d.friends.filter((f) => !q || f.name.toLowerCase().includes(q));
-    const friends = mine.length ? `<div class="g2 fgr" style="gap: 0 28px">${mine.map((p) => `<div class="fx1">${avatar(p.name, p.avatar_url, 42)}<span class="gr"><a href="/profile/${p.id}" style="color: inherit; text-decoration: none"><b>${esc(p.name)}</b></a><span class="mu bl">Friend</span></span>${F.tap === `r${p.id}` ? `<button type="button" class="pill rd" data-a="remove" data-v="${p.id}">Remove</button><button type="button" class="tx" data-a="keep">Keep</button>` : `<a class="ib" style="width: 34px; height: 34px" href="/messages?u=${p.id}" aria-label="Message ${esc(p.name)}">${IC("chat", 17)}</a><button type="button" class="ib" style="width: 34px; height: 34px" aria-label="Remove ${esc(p.name)}" data-a="askRemove" data-v="${p.id}">${IC("userMinus", 17)}</button>`}</div>`).join("")}</div>`
+    const friends = mine.length ? `<div class="g2 fgr" style="gap: 0 28px">${mine.map((p) => `<div class="fx1">${avatar(p.name, p.avatar_url, 42)}<span class="gr"><a href="/profile/${p.id}" style="color: inherit; text-decoration: none"><b>${esc(p.name)}</b></a><span class="mu bl">Friend</span></span>${F.tap === `r${p.id}` ? `<button type="button" class="pill rd" data-a="remove" data-v="${p.id}">Remove</button><button type="button" class="tx" data-a="keep">Keep</button>` : `<a class="ib" style="width: 34px; height: 34px" href="${MR.base}?u=${p.id}" aria-label="Message ${esc(p.name)}">${IC("chat", 17)}</a><button type="button" class="ib" style="width: 34px; height: 34px" aria-label="Remove ${esc(p.name)}" data-a="askRemove" data-v="${p.id}">${IC("userMinus", 17)}</button>`}</div>`).join("")}</div>`
       : `<p class="mu">${q ? "No friend with that name." : "No friends yet. Add learners you know from People you may know, or search by name."}</p>`;
     const found = q.length >= 2 ? card("fnd", "Learners on Eschool", F.found.length ? `<ul class="rl">${F.found.map((p) => `<li>${avatar(p.name, p.avatar_url)}<span class="gr"><b>${esc(p.name)}</b></span>${btnFor(p)}</li>`).join("")}</ul>` : `<p class="mu">No learner with that name.</p>`) : "";
     main.innerHTML = head("Friends", "Learners connect with other learners here.", `<label class="fld" style="flex: 0 1 280px; min-width: 240px">${IC("search", 16)}<input type="search" id="frQ" aria-label="Search learners by name" placeholder="Search learners by name" value="${esc(F.q)}" autocomplete="off"></label>`)
@@ -284,6 +298,12 @@ ${card("pymk", "People you may know", F.sug.length ? `<ul class="rl">${F.sug.map
   });
 }
 
+export async function renderTeacherMessagesWeb(root: HTMLElement, s: Shell) {
+  MR.teacher = true; MR.base = "/teacher-messages";
+  const main = teacherFrame(root, s, "messages", "/teacher-messages", "Messages");
+  if (new URLSearchParams(location.search).get("replies")) return repliesPage(main);
+  return messagesIn(main, s);
+}
 export async function renderMessagesWeb(root: HTMLElement, s: Shell) {
   const q = new URLSearchParams(location.search);
   if (location.hash === "#friends") { history.replaceState(null, "", "/messages?tab=friends"); q.set("tab", "friends"); }
@@ -291,9 +311,15 @@ export async function renderMessagesWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, friends ? "friends" : "messages", friends ? "friends" : "messages", friends ? "Friends" : "Messages");
   M.me = Number(s.user_id);
   if (friends) return friendsPage(main);
+  return messagesIn(main, s);
+}
+async function messagesIn(main: HTMLElement, s: Shell) {
+  const q = new URLSearchParams(location.search);
+  M.me = Number(s.user_id);
   try { await loadConvs(); } catch (e) { failPage(main, "Messages", e); return; }
   const uid = Number(q.get("u") || q.get("user") || 0);
-  if (uid && q.get("options")) return optionsPage(main, uid);
+  if (uid && q.get("report")) return renderReportPerson(main, uid);
+  if (uid && q.get("options")) { const t0 = sessionStorage.getItem("esToast"); if (t0) { sessionStorage.removeItem("esToast"); toast(t0); } return optionsPage(main, uid); }
   if (q.get("group")) return groupPage(main);
   document.getElementById("tfApp")?.classList.add("ful");
   paint(main);
@@ -320,5 +346,41 @@ export async function renderMessagesWeb(root: HTMLElement, s: Shell) {
     if (a === "open") await openChat(main, Number(v));
     else if (a === "attach") document.getElementById("msFile")?.click();
     else if (a === "call" && M.user) callPerson(M.user.user, v as "audio" | "video");
+    else if (a === "qr") {
+      const t = quick()[Number(v)] || "";
+      const input = document.getElementById("msInput") as HTMLInputElement | null;
+      if (input) { input.value = input.value ? `${input.value} ${t}` : t; M.draft = input.value; input.focus(); }
+    }
+  });
+}
+
+// ---------------------------------------------------------------- quick replies (teacher design: Web-Quick-replies)
+function repliesPage(main: HTMLElement) {
+  let list = quick(), edit = -1;
+  const save = (xs: string[]) => { list = xs; try { localStorage.setItem(QR_KEY, JSON.stringify(xs)); return true; } catch { return false; } };
+  const draw = () => {
+    main.innerHTML = `${back(MR.base, "Messages")}${head("Quick replies", "Press one in a chat to put it in your message.")}
+<div class="gm"><div class="st1"><section class="card">${list.length ? `<ul class="rl">${list.map((t, i) => (i === edit
+    ? `<li style="flex-wrap: wrap"><textarea class="tin" id="qrE" rows="2" maxlength="300" style="flex: 1 1 100%; margin: 0" aria-label="Edit the reply">${esc(t)}</textarea><span class="act2" style="margin: 8px 0 0"><button type="button" class="bt" data-a="qrSave" data-v="${i}">Save</button><button type="button" class="tx" data-a="qrNo">Cancel</button></span></li>`
+    : `<li><i class="tile" style="width: 32px; height: 32px; background: #EEF1FD; color: #3451D9">${IC("chat", 15)}</i><span class="gr">${esc(t)}</span><button type="button" class="tx" data-a="qrEdit" data-v="${i}">Edit</button><button type="button" class="ib" aria-label="Delete this reply" data-a="qrDel" data-v="${i}">${IC("trash", 16)}</button></li>`)).join("")}</ul>` : `<p class="mu">No quick replies yet. Save one below.</p>`}</section>
+<section class="card"><label class="lab" for="qrN">Save a new one</label><textarea class="tin" id="qrN" rows="3" maxlength="300" placeholder="Well done on finishing the homework…"></textarea><div class="act2"><button type="button" class="bt" data-a="qrAdd">Save as a reply</button><span class="mu" id="qrC">0 of 300</span></div></section></div>
+<aside class="st1">${card("qrG", "Good to know", `<p class="mu">They’re saved in this browser only, so they won’t show on another computer.</p>`)}${card("qrU", "Use them", `<p class="mu" style="margin-bottom: 12px">Your replies sit above the message box.</p><a class="bt q" href="${MR.base}">Open messages</a>`)}</aside></div>`;
+  };
+  draw();
+  main.addEventListener("input", (ev) => { const t = ev.target as HTMLTextAreaElement; if (t.id === "qrN") document.getElementById("qrC")!.textContent = `${t.value.length} of 300`; });
+  onAct(main, (a, v) => {
+    const i = Number(v);
+    if (a === "qrAdd") {
+      const t = (document.getElementById("qrN") as HTMLTextAreaElement).value.trim();
+      if (!t) { toast("Write the reply first."); return; }
+      if (list.length >= 12) { toast("You can keep up to 12 quick replies."); return; }
+      toast(save([...list, t]) ? "Reply saved" : "This browser can't save replies."); draw();
+    } else if (a === "qrEdit") { edit = i; draw(); }
+    else if (a === "qrNo") { edit = -1; draw(); }
+    else if (a === "qrSave") {
+      const t = (document.getElementById("qrE") as HTMLTextAreaElement).value.trim();
+      if (!t) { toast("A reply can't be empty."); return; }
+      save(list.map((x, j) => (j === i ? t : x))); edit = -1; toast("Reply saved"); draw();
+    } else if (a === "qrDel") { save(list.filter((_, j) => j !== i)); toast("Reply deleted"); draw(); }
   });
 }

@@ -1,4 +1,5 @@
 import { forwardToOldApp } from "@/lib/legacy";
+import { FAVICON_LINK, LOGO_HTML } from "@/lib/brand";
 
 /**
  * The learner design's small account pages (Web-Forgot, Web-Forgot-sent, Web-Reset) on the same left-picture
@@ -7,9 +8,9 @@ import { forwardToOldApp } from "@/lib/legacy";
  */
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 export const page = (title: string, inner: string) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)} | Eschool</title>
-<link rel="preload" href="/legacy/kit/fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/legacy/kit/learner-web.css?v=10"></head><body style="margin: 0">
+<link rel="preload" href="/legacy/kit/fonts/Figtree.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/legacy/kit/learner-web.css?v=10"><link rel="stylesheet" href="/legacy/kit/brand.css?v=1">${FAVICON_LINK}</head><body style="margin: 0">
 <div class="bare"><div class="half"><section class="art" aria-label="Eschool"><img src="/legacy/kit/auth-art.svg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top">
-<a href="/" style="position: absolute; left: 40px; top: 32px; display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 650; color: #fff; text-decoration: none"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 28 28"><polygon points="14,4 27,11 14,18 1,11" fill="#fff"></polygon><path d="M6 15v6c4 4 12 4 16 0v-6l-8 4z" fill="#fff"></path></svg>Eschool</a>
+<a href="/" aria-label="Eschool home" style="position: absolute; left: 40px; top: 28px; display: flex; align-items: center; background: #fff; border-radius: 12px; padding: 8px 14px; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); text-decoration: none">${LOGO_HTML(21)}</a>
 <div style="position: absolute; left: 40px; right: 40px; bottom: 44px"><p style="font-size: 50px; line-height: 54px; font-weight: 700; letter-spacing: -.03em; margin: 0">Education<br>is a right.</p></div></section>
 <main class="fm" id="main"><div>${inner}</div></main></div></div>
 <script>document.querySelectorAll('.pw button').forEach(function(b){b.onclick=function(){var i=b.parentNode.querySelector('input');var s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show';b.setAttribute('aria-pressed',String(s));};});</script></body></html>`;

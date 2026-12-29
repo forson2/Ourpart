@@ -6,6 +6,7 @@ import { dt, initials } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
 import { DI } from "./dicons";
+import { logo, meAvatar } from "./brand";
 import { esc } from "./ui";
 
 export const ICON = (k: string) => DI[k] ?? "";
@@ -46,7 +47,7 @@ function sidebar(active: string) {
   const li = ([k, l, h, b]: [string, string, string, string?]) =>
     `<li><a class="si" href="${h}"${k === active ? ' aria-current="page"' : ""}>${ICON(k)}<span>${l}</span>${b ? `<em data-lb="${b}" hidden></em>` : ""}</a></li>`;
   return `<aside class="side" aria-label="Main menu">
-<div class="brand"><a href="/dashboard" aria-label="Eschool, dashboard">${ICON("logo")}<span>Eschool</span></a><button type="button" class="ib shut" aria-label="Close menu" data-f="menu">${ICON("close")}</button></div>
+<div class="brand"><a href="/dashboard" aria-label="Eschool, dashboard">${logo(22)}</a><button type="button" class="ib shut" aria-label="Close menu" data-f="menu">${ICON("close")}</button></div>
 <nav aria-label="Pages"><ul>${LNAV[0].map(li).join("")}</ul><p class="gh"><span>Study</span></p><ul>${LNAV[1].map(li).join("")}</ul><p class="gh"><span>School</span></p><ul>${LNAV[2].map(li).join("")}</ul></nav>
 <ul class="low">${li(["settings", "Settings", "/settings"])}${li(["help", "Help", "/support"])}</ul></aside>`;
 }
@@ -59,7 +60,7 @@ function topbar() {
 <button type="button" class="flt" aria-label="Filter by class" aria-expanded="false" data-f="search" id="tfFlt">${ICON("filter")}</button><div id="tfSearch"></div></div>
 <div class="acts"><button type="button" class="ib" aria-label="Notes" data-f="notes">${ICON("notes")}</button>
 <button type="button" class="ib" aria-label="Notifications" aria-expanded="false" data-f="bell" id="tfBell" style="position: relative">${ICON("bell")}<i class="dot" id="tfDot" hidden></i></button>
-<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-f="me" id="tfMe"><span class="av">${esc(initials(name))}</span><span class="mn"><b>${esc(name)}</b><span class="mu bl" id="tfSub">Learner</span></span>${ICON("chevDown")}</button></div>
+<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-f="me" id="tfMe">${meAvatar(name, s.avatar_url, initials(name))}<span class="mn"><b>${esc(name)}</b><span class="mu bl" id="tfSub">Learner</span></span>${ICON("chevDown")}</button></div>
 <div id="tfBellPop"></div><div id="tfMePop"></div></header>`;
 }
 function searchPop() {
@@ -89,7 +90,7 @@ ${F.notifs.slice(0, 4).map((x) => `<a class="rw" href="/notifications"><i style=
 function mePop() {
   if (F.pop !== "me") return "";
   const s = F.shell;
-  const rows: [string, string, string][] = [["profile", "Profile", "/profile"], ["plans", "Plans", "/plans"], ["points", "Eschool Points", "/points"], ["switch", "Switch account", "/settings#accounts"], ["settings", "Settings", "/settings"], ["signout", "Sign out", "/logout"]];
+  const rows: [string, string, string][] = [["profile", "Profile", "/profile"], ["plans", "Plans", "/plans"], ["points", "Eschool Points", "/points"], ["switch", "Switch account", "/switch-account"], ["settings", "Settings", "/settings"], ["signout", "Sign out", "/logout"]];
   return `<div class="pop pr" role="dialog" aria-label="Account" style="width: 230px"><p style="margin: 4px 8px 8px"><b>${esc(`${s.firstname ?? ""} ${s.lastname ?? ""}`.trim())}</b><span class="mu bl">${esc(s.email)}</span></p>
 ${rows.map(([i, l, h]) => `<a class="rw" href="${h}">${ICON(i)}${l}</a>`).join("")}</div>`;
 }

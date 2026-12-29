@@ -10,7 +10,9 @@ import type { Goal } from "@/lib/schedule";
 import { api, type Shell } from "./api";
 import { courseIcon, deep, gradeWord, ordinal } from "./ldash";
 import { ICON, learnerFrame, put, toast, when } from "./lframe";
+import { renderReportCard } from "./lextra";
 import { renderWeeklyGoal } from "./lschedule";
+import { crest, medal } from "./brand";
 import { esc } from "./ui";
 
 const plural = (n: number, w: string, ws = `${w}s`) => `${n} ${n === 1 ? w : ws}`;
@@ -46,6 +48,7 @@ async function learnerData(s: Shell) {
 export async function renderProgressWeb(root: HTMLElement, s: Shell) {
   const main = learnerFrame(root, s, "progress", "/progres", "Progress");
   if (new URLSearchParams(location.search).get("weekly")) return renderWeeklyGoal(main);
+  if (new URLSearchParams(location.search).get("report")) return renderReportCard(main, s);
   main.innerHTML = head("Progress", "Your courses, grades, points and study time in one place.") + `<p class="mu" aria-live="polite">Loading your progress…</p>`;
   try {
     const [d, ep, board] = await Promise.all([
@@ -115,7 +118,7 @@ export async function renderProgressWeb(root: HTMLElement, s: Shell) {
 <aside class="st1">${pointsCard()}${gradeCard()}${achCard}</aside></div>`;
     };
     const draw = () => {
-      main.innerHTML = head("Progress", "Your courses, grades, points and study time in one place.", `<button type="button" class="bt q" data-a="print">Download report</button>`)
+      main.innerHTML = head("Progress", "Your courses, grades, points and study time in one place.", `<a class="bt q" href="/progres?report=1">Progress report</a>`)
         + kpi([[`${d.ov.progress}%`, "Overall progress"], [n0(ep?.total ?? 0), "Total EP"], [`${hours} h`, "Study time"], [d.ov.quizDaysPassed, "Quiz days passed"], [plural(d.ov.quiz.current, "day"), `Quiz streak, best ${d.ov.quiz.best}`], [plural(d.ov.module.current, "day"), `Module streak, best ${d.ov.module.best}`]])
         + tabs([["overview", "Overview"], ["courses", "Courses"], ["grades", "Grades"], ["time", "Study time"]], P.tab, "tab") + `<div id="pgBody">${body()}</div>`;
       void achCount();
@@ -292,7 +295,7 @@ export async function renderLeaderboardWeb(root: HTMLElement, s: Shell) {
     const next = ranked && me!.rank > 1 ? list.find((x) => x.rank === me!.rank - 1) : null;
     const rules: [string, string][] = [["module", "Pass a module"], ["quiz", "Pass a quiz"], ["career_mission", "Career mission"], ["course", "Finish a course"], ["quiz_streak", "Quiz streak bonus"], ["legendary", "Legendary badge"]];
     main.innerHTML = head("Leaderboard", `${esc(month)} ends in ${plural(days, "day")}. Everyone starts fresh on the 1st.`) + tabs(scopes, L.scope, "scope")
-      + `<div class="gm"><section class="card" aria-label="Ranking">${list.length ? `${pod}<div class="lr lh" aria-hidden="true"><span>Place</span><span>Learner</span><span class="hm">Modules</span><span class="hm">Quiz streak</span><span>This month</span></div><ol>${rows}</ol>${b.has_more ? `<button type="button" class="bt q" style="width: 100%; margin-top: 12px" data-a="more">Show more</button>` : ""}` : `<div class="none"><p>${empty}</p>${L.scope === "career" ? `<a class="pill" href="/careerD">Career growth</a>` : L.scope === "following" ? `<a class="pill" href="/messages?tab=friends">Find friends</a>` : ""}</div>`}</section>
+      + `<div class="gm"><section class="card" aria-label="Ranking">${list.length ? `${pod}<div class="lr lh" aria-hidden="true"><span>Place</span><span>Learner</span><span class="hm">Modules</span><span class="hm">Quiz streak</span><span>This month</span></div><ol>${rows}</ol>${b.has_more ? `<button type="button" class="bt q" style="width: 100%; margin-top: 12px" data-a="more">Show more</button>` : ""}` : (L.scope === "all" ? `<div class="none" style="text-align: center; padding: 30px 16px"><i class="tile" style="width: 52px; height: 52px; margin: 0 auto 12px; background: #EEF1FE; color: #4361EE">${ICON("leaderboard")}</i><b class="bl" style="font-size: 20px">Be the first on the board</b><p class="mu" style="margin: 6px 0 14px">Pass a module or a quiz and your name goes up straight away.</p><span style="display: inline-flex; gap: 8px"><a class="bt" href="/courses?tab=mine">Go to my courses</a><a class="bt q" href="/courses?quiz=daily">Take the daily quiz</a></span></div>` : `<div class="none"><p>${empty}</p>${L.scope === "career" ? `<a class="pill" href="/careerD">Career growth</a>` : L.scope === "following" ? `<a class="pill" href="/messages?tab=friends">Find friends</a>` : ""}</div>`)}</section>
 <aside class="st1"><section class="card " aria-labelledby="yp"><div class="hb"><h2 id="yp">Your place</h2></div>${ranked ? `<p style="display: flex; align-items: baseline; gap: 9px"><b style="font-size: 40px; line-height: 46px; font-weight: 650">${ordinal(me!.rank)}</b><span class="mu">of ${n0(b.total)} learners</span></p><p class="mu" style="margin: 6px 0 12px">${me!.ep} EP this month.${next && me!.ep_to_next_rank ? ` ${me!.ep_to_next_rank} more takes you past ${esc(next.is_me ? "the next learner" : next.name.split(/\s+/)[0])}.` : me!.rank === 1 ? " You're at the top." : ""}</p>` : `<p class="mu" style="margin: 6px 0 12px">${b.me_hidden ? "You hide yourself on this board. Change it in Settings, Privacy." : "Earn EP this month to get a place."}</p>`}<a class="bt q" href="/careerD#missions">Career mission, +${b.ep_rules.career_mission ?? 25} EP</a></section>
 <section class="card " aria-labelledby="hte"><div class="hb"><h2 id="hte">How to earn EP</h2><a class="tx" href="/points">My points</a></div><ul class="rl">${rules.filter(([k]) => b.ep_rules[k]).map(([k, l]) => `<li style="min-height: 0; padding: 9px 0"><span class="gr">${l}</span><b>+${b.ep_rules[k]}</b></li>`).join("")}</ul></section>
 <p class="mu" style="margin: 0 2px">You can hide from this board in <a class="tx" href="/settings#privacy">Settings, Privacy</a>.</p></aside></div>`;
@@ -370,12 +373,11 @@ type Ach = { key: string; title: string; description: string; category: string; 
 type AchRes = { achievements: Ach[]; badges_earned: number; badges_total: number; legendary_earned: number; legendary_total: number; unlocked_count: number; total: number };
 
 function badgeArt(a: Ach, size = 74) {
-  const on = a.unlocked;
-  const stroke = on ? a.color || a.tier_color : "#8A91B0";
-  if (on && a.legendary && a.theme) return `<img src="/badge-art/${esc(a.theme)}.svg" alt="" width="${size}" height="${size}" style="display: block">`;
-  const accents = on ? `<path d="M12 36 L27 21 M7 57 L16 66 M84 32 L73 21" stroke="#FFFFFF" stroke-width="4"></path><rect x="-1" y="42" width="15" height="5" fill="${stroke}"></rect><rect x="84" y="55" width="18" height="5" fill="${stroke}"></rect>` : "";
-  const lock = on ? "" : `<g transform="translate(29 29) scale(1.75)" fill="none" stroke="#8A91B0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></g>`;
-  return `<span style="position: relative; display: block; width: ${size}px; height: ${size}px"><svg aria-hidden="true" width="${size}" height="${size}" viewBox="-6 -8 112 112" style="display: block; overflow: visible"><polygon points="50,5 95,50 50,95 5,50" fill="#14193B" stroke="${stroke}" stroke-width="4" stroke-linejoin="round"></polygon>${accents}${lock}</svg>${on ? `<i class="fas ${esc(a.icon)}" aria-hidden="true" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: ${stroke}; font-size: ${Math.round(size * 0.27)}px"></i>` : ""}</span>`;
+  // drawn as the old Achievements page drew them (kit-src/brand.ts): Legendary crests, medals for badges, coloured
+  // circles for the other achievements, all grey with a lock until unlocked
+  if (a.legendary && a.theme) return crest(`/badge-art/${encodeURIComponent(a.theme)}.svg?d=16`, a.unlocked, size);
+  if (a.badge) return medal({ icon: a.icon, tier: a.tier, tier_label: a.tier ? a.tier.charAt(0).toUpperCase() + a.tier.slice(1) : null, unlocked: a.unlocked }, Math.round(size * 0.86));
+  return `<span class="es-ach${a.unlocked ? "" : " locked"}" style="--c: ${esc(a.color || "#4361ee")}; width: ${Math.round(size * 0.8)}px; height: ${Math.round(size * 0.8)}px" aria-hidden="true"><i class="fas ${/^fa-[a-z0-9-]+$/.test(a.icon) ? a.icon : "fa-star"}"></i></span>`;
 }
 
 export async function renderAchievementsWeb(root: HTMLElement, s: Shell) {

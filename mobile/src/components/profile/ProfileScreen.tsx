@@ -6,6 +6,7 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { SvgUri } from 'react-native-svg';
 import { ApiError } from '@eschool/shared';
 
+import { TierMedal } from '@/components/brand/Badges';
 import { tap } from '@/components/auth/Buttons';
 import { Avatar, Bar, PillButton, SectionTitle, Surface, timeAgo } from '@/components/home/parts';
 import { ScreenHeader } from '@/components/home/ScreenHeader';
@@ -688,9 +689,7 @@ function ProgressTab({ d, own, onSeeAll }: { d: LearnerData | null; own: boolean
 function MiniBadge({ a }: { a: Achievement }) {
   return (
     <View style={{ alignItems: 'center', width: 84, gap: 4 }} accessibilityLabel={`${a.title}, ${a.tier_label}`}>
-      <View style={[styles.medal, { backgroundColor: a.unlocked ? `${a.color}22` : palette.paper, borderColor: a.unlocked ? a.tier_color : palette.line }]}>
-        <Icon name={a.unlocked ? fromFa(a.icon) : 'lock'} size={22} color={a.unlocked ? a.color : palette.inkFaint} />
-      </View>
+      <TierMedal icon={a.icon} tier={a.tier_label} unlocked={a.unlocked} size={52} />
       <Text style={[styles.meta, { fontSize: 12, textAlign: 'center', color: palette.ink }]} numberOfLines={2}>{a.title}</Text>
     </View>
   );

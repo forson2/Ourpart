@@ -2,7 +2,7 @@
 // (Web-Requests.dc.html), with "Accept" opening the design's accept form (Web-Request-accept.dc.html) in the card
 // itself. Decline needs a second tap. Money is in KES: the family pays Eschool, Eschool keeps 15% and pays the
 // teacher on the 1st. Lessons happen only in Eschool calls.
-import { LENGTHS, LESSON_MAX, LESSON_MIN, initials, loadDashboard, money, plural, type Dashboard, type Eng, type Profile } from "@/lib/teacher";
+import { LENGTHS, LESSON_MAX, LESSON_MIN, initials, listOf, loadDashboard, money, plural, type Dashboard, type Eng, type Profile } from "@/lib/teacher";
 
 import { api, type Shell } from "./api";
 import { subject } from "./tdash";
@@ -39,7 +39,7 @@ const pending = () => R.eng.filter((e) => e.status === "pending").sort((a, b) =>
 const accepting = () => R.profile.accepting !== 0;
 
 function head() {
-  return `<div class="ph"><div><h1>Requests</h1><p class="mu">Families who want you to teach them.</p></div><div class="phr"><a class="bt q" href="/teacher-support#lessons">How it works</a></div></div>`;
+  return `<div class="ph"><div><h1>Requests</h1><p class="mu">Families who want you to teach them.</p></div><div class="phr"><a class="bt q" href="/teacher-parent?how=1">How it works</a></div></div>`;
 }
 function kpis() {
   const p = pending().length;
@@ -101,14 +101,19 @@ function aside() {
   const on = accepting();
   return `<aside class="st1">
 <section class="card " aria-labelledby="trTake"><div class="hb"><h2 id="trTake">Taking new learners</h2></div><div class="hb"><p class="mu">${on ? "Parents can send you requests" : "New requests are paused"}</p><button type="button" role="switch" class="togl" aria-label="Taking new learners" aria-checked="${on}" data-a="take"></button></div></section>
-<section class="card " aria-labelledby="trYours"><div class="hb"><h2 id="trYours">Your lessons</h2><a class="tx" href="/teacher-settings#teaching">Edit</a></div>
+<section class="card " aria-labelledby="trYours"><div class="hb"><h2 id="trYours">Your lessons</h2><a class="tx" href="/teacher-parent?details=1">Edit</a></div>
 <ul class="rl"><li><span class="gr mu">Fee</span><b>${fee ? money(fee) : "Not set"}</b></li><li><span class="gr mu">Length</span><b>${p.session_minutes || 60} minutes</b></li><li><span class="gr mu">You get</span><b>${fee ? money(Math.round(fee * (1 - SHARE))) : "Set a fee"}</b></li></ul></section>
 <section class="card " aria-labelledby="trNext"><div class="hb"><h2 id="trNext">What happens next</h2></div>
 <ol class="rl">${["You accept with a fee", "The family pays Eschool", "You book the lesson", "You teach in an Eschool call"].map((t, i) => `<li style="min-height: 0; padding: 8px 0"><span class="mu" style="width: 12px">${i + 1}</span><span class="gr">${t}</span></li>`).join("")}</ol></section></aside>`;
 }
 function list() {
   const p = pending();
-  if (!p.length) return `<div class="card none2">${ICON("requests")}<b>No requests waiting</b><span>${accepting() ? "New ones show here and in your notifications." : "Turn on Taking new learners so parents can send you requests."}</span></div>`;
+  if (!p.length) {
+    const ever = R.eng.length > 0;
+    return accepting()
+      ? `<section class="card"><i class="tile" style="width: 48px; height: 48px; background: #EEF1FD; color: #3451D9">${ICON("requests")}</i><h2 style="font-size: 20px; margin: 14px 0 6px">${ever ? "No requests waiting" : "No requests yet"}</h2><p class="mu" style="margin-bottom: 16px">When a parent asks you to teach their child, it shows here and in your notifications. Parents find you on their Teachers page.</p><div style="display: flex; gap: 10px; flex-wrap: wrap">${R.profile.rate ? `<a class="bt" href="/teacher-parent?details=1">Lesson details</a>` : `<a class="bt" href="/teacher-parent?details=1">Set your fee</a>`}<a class="bt q" href="/teacher-profile?visitor=1">See your profile as a family</a></div></section>`
+      : `<section class="card"><i class="tile" style="width: 48px; height: 48px; background: #FFF1D2; color: #7A4B00">${ICON("requests")}</i><h2 style="font-size: 20px; margin: 14px 0 6px">New requests are paused</h2><p class="mu" style="margin-bottom: 16px">Parents can’t send you requests while this is off. Families you already teach aren’t affected.</p><div><button type="button" class="bt" data-a="take">Take new learners again</button></div></section>`;
+  }
   return p.map(card).join("");
 }
 function draw(main: HTMLElement) {
@@ -160,7 +165,6 @@ function wire(main: HTMLElement) {
         const p = R.profile, on = !accepting();
         el.setAttribute("aria-checked", String(on));
         try {
-          const listOf = (v?: string) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
           await api.old("/api/tutor-profile", { method: "POST", body: {
             headline: p.headline || "", bio: p.bio || "", subjects: listOf(p.subjects), levels: listOf(p.levels), qualifications: listOf(p.qualifications),
             experience_years: p.experience_years ?? null, rate: p.rate ?? null, session_minutes: p.session_minutes || 60, mode: p.mode || "online",

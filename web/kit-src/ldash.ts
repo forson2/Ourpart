@@ -8,6 +8,7 @@ import { loadSchedule, type Goal, type Schedule } from "@/lib/schedule";
 
 import { api, type Shell } from "./api";
 import { DI } from "./dicons";
+import { logo, meAvatar } from "./brand";
 import { esc } from "./ui";
 
 type Items = Record<string, string | null>;
@@ -128,7 +129,7 @@ function sidebar() {
   const li = ([k, l, h, b]: [string, string, string, string?]) =>
     `<li><a class="si" href="${h}"${k === "dashboard" ? ' aria-current="page"' : ""}>${ICON(k)}<span>${l}</span>${b ? `<em data-ldb="${b}" hidden></em>` : ""}</a></li>`;
   return `<aside class="side" aria-label="Main menu">
-<div class="brand"><a href="/dashboard" aria-label="Eschool, dashboard">${ICON("logo")}<span>Eschool</span></a><button type="button" class="ib shut" aria-label="Close menu" data-a="menu">${ICON("close")}</button></div>
+<div class="brand"><a href="/dashboard" aria-label="Eschool, dashboard">${logo(22)}</a><button type="button" class="ib shut" aria-label="Close menu" data-a="menu">${ICON("close")}</button></div>
 <nav aria-label="Pages"><ul>${NAV[0].map(li).join("")}</ul><p class="gh"><span>Study</span></p><ul>${NAV[1].map(li).join("")}</ul><p class="gh"><span>School</span></p><ul>${NAV[2].map(li).join("")}</ul></nav>
 <ul class="low">${li(["settings", "Settings", "/settings"])}${li(["help", "Help", "/support"])}</ul></aside>`;
 }
@@ -142,7 +143,7 @@ function topbar() {
 <button type="button" class="flt" aria-label="Filter by class" aria-expanded="false" data-a="search" id="ldFlt">${ICON("filter")}</button><div id="ldSearch"></div></div>
 <div class="acts"><button type="button" class="ib" aria-label="Notes" data-a="notes">${ICON("notes")}</button>
 <button type="button" class="ib" aria-label="Notifications" aria-expanded="false" data-a="bell" id="ldBell" style="position: relative">${ICON("bell")}<i class="dot" id="ldDot" hidden></i></button>
-<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-a="me" id="ldMe"><span class="av">${esc(initials(name))}</span><span class="mn"><b>${esc(name)}</b><span class="mu bl" id="ldMeSub">Learner</span></span>${ICON("chevDown")}</button></div>
+<button type="button" class="me" aria-label="${esc(s.firstname || "Your")}'s account" aria-expanded="false" data-a="me" id="ldMe">${meAvatar(name, s.avatar_url, initials(name))}<span class="mn"><b>${esc(name)}</b><span class="mu bl" id="ldMeSub">Learner</span></span>${ICON("chevDown")}</button></div>
 <div id="ldBellPop"></div><div id="ldMePop"></div></header>`;
 }
 function searchPop() {

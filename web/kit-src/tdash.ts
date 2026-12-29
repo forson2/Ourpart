@@ -60,8 +60,8 @@ function found(d: Dashboard): Found[] {
   const out: Found[] = [];
   for (const e of d.tutoring.engagements.filter((x) => x.status !== "declined")) {
     const c = subject(e.subject).color;
-    out.push({ name: e.child?.name || e.child?.first_name, sub: `${e.subject}, ${plural(e.sessions_used, "lesson")} taught`, href: "/teacher-parent#learners", color: c, kind: "Learners" });
-    if (e.parent?.name && e.parent.name !== e.child?.name) out.push({ name: e.parent.name, sub: `Family of ${e.child?.first_name || e.child?.name}`, href: "/teacher-parent#learners", color: c, kind: "Families" });
+    out.push({ name: e.child?.name || e.child?.first_name, sub: `${e.subject}, ${plural(e.sessions_used, "lesson")} taught`, href: "/teacher-parent?tab=learners", color: c, kind: "Learners" });
+    if (e.parent?.name && e.parent.name !== e.child?.name) out.push({ name: e.parent.name, sub: `Family of ${e.child?.first_name || e.child?.name}`, href: "/teacher-parent?tab=learners", color: c, kind: "Families" });
   }
   for (const x of [...(d.upcoming ?? []), ...d.schedule].filter((x) => x.type === "live")) {
     if (!out.some((o) => o.kind === "Live classes" && o.name === x.title)) out.push({ name: x.title, sub: new Date(dt(x.start)!).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" }), href: "/teacher-live", color: "#B45309", kind: "Live classes" });
@@ -110,7 +110,7 @@ function pick(d: Dashboard) {
   const kind = next.type === "live" ? "Live class" : next.type === "lesson" ? "Lesson" : "Class";
   const title = next.type === "lesson" ? `${next.subject} with ${next.student}` : next.title;
   const day = dayKey(next.start) === d.today ? "" : `${new Date(dt(next.start)!).toLocaleDateString("en-GB", { weekday: "long", timeZone: "Africa/Nairobi" })}, `;
-  const act = next.type === "live" ? ["Open studio", "/teacher-live"] : next.type === "lesson" ? ["Open the lesson", "/teacher-parent#lessons"] : ["Open schedule", "/teacher-schedule"];
+  const act = next.type === "live" ? ["Open studio", "/teacher-live"] : next.type === "lesson" ? ["Open the lesson", "/teacher-parent?tab=lessons"] : ["Open schedule", "/teacher-schedule"];
   return `<section class="pick" aria-labelledby="nx" style="background: ${color}"><i class="pt">${next.type === "lesson" || next.type === "live" ? sj.icon.startsWith("<svg") ? sj.icon : ICON(next.type === "live" ? "live" : "lessons") : ICON("schedule")}</i>
 <div class="p1"><p>${started ? "Happening now" : `Next up, ${esc(until(next.start))}`}</p><h2 id="nx">${esc(title)}</h2><p>${kind}, ${esc(day)}${esc(time12(next.start))}, ${next.minutes} minutes</p></div>
 <div class="p2"><p class="hb" style="margin-bottom: 6px"><span>Today</span><b>${esc(todayLine)}</b></p><div class="day3">${chips || `<span>Nothing else today</span>`}</div></div>
@@ -127,7 +127,7 @@ function stats(d: Dashboard) {
     + card("rankings", "Eschool score", sc ? sc.toFixed(1) : "New", S.rank && S.rank.of ? `${ordinal(S.rank.rank)} of ${S.rank.of}<br> teachers` : esc(d.score?.experience_label || "Teach to<br> get a score").replace("&lt;br&gt;", "<br>"));
 }
 function quick() {
-  const Q: [string, string, string][] = [["live", "Go live", "/teacher-live"], ["newEvent", "New event", "/teacher-schedule"], ["lessons", "Book a lesson", "/teacher-parent#lessons"], ["quickReplies", "Quick replies", "/teacher-messages"], ["earnings", "Earnings", "/teacher-settings#earnings"], ["profile", "My profile", "/teacher-profile"]];
+  const Q: [string, string, string][] = [["live", "Go live", "/teacher-live"], ["newEvent", "New event", "/teacher-schedule"], ["lessons", "Book a lesson", "/teacher-parent?tab=lessons"], ["quickReplies", "Quick replies", "/teacher-messages"], ["earnings", "Earnings", "/teacher-settings?s=earnings"], ["profile", "My profile", "/teacher-profile"]];
   return `<div class="hb"><h2>Quick actions</h2></div><ul class="qk">${Q.map(([i, l, h]) => `<li><a class="qa" href="${h}">${ICON(i)}<b>${l}</b></a></li>`).join("")}</ul>`;
 }
 function attention(d: Dashboard) {
@@ -137,9 +137,9 @@ function attention(d: Dashboard) {
     const oldest = t.pending.map((e) => e.created_at).sort()[0];
     rows.push(["requests", plural(t.pending.length, "lesson request"), `Since ${when(oldest).replace(/, .*/, "").replace(/^Today$/, "today").replace(/^Yesterday$/, "yesterday")}`, "Answer", "/teacher-requests"]);
   }
-  if (t.to_record.length) rows.push(["needNotes", `${plural(t.to_record.length, "lesson")} ${t.to_record.length === 1 ? "needs" : "need"} notes`, names(t.to_record.map((x) => x.student)), "Add", "/teacher-parent#lessons"]);
+  if (t.to_record.length) rows.push(["needNotes", `${plural(t.to_record.length, "lesson")} ${t.to_record.length === 1 ? "needs" : "need"} notes`, names(t.to_record.map((x) => x.student)), "Add", "/teacher-parent?tab=lessons"]);
   const toBook = t.engagements.filter((e) => e.status === "active" && e.sessions_left - e.sessions_booked > 0);
-  if (k.to_book.value) rows.push(["toBook", `${plural(k.to_book.value, "paid lesson")} to book`, names(toBook.map((e) => e.child?.name)), "Book", "/teacher-parent#lessons"]);
+  if (k.to_book.value) rows.push(["toBook", `${plural(k.to_book.value, "paid lesson")} to book`, names(toBook.map((e) => e.child?.name)), "Book", "/teacher-parent?tab=lessons"]);
   if (k.unread.value) rows.push(["messages", plural(k.unread.value, "unread message"), `From ${plural(k.unread.people, "person", "people")}`, "Open", "/teacher-messages"]);
   const head = `<div class="hb"><h2>Needs your attention</h2></div>`;
   if (!rows.length) return head + `<div class="none">${ICON("check")}<p style="text-align: center">You're all caught up</p></div>`;
@@ -147,12 +147,12 @@ function attention(d: Dashboard) {
 }
 function learners(d: Dashboard) {
   const list = d.tutoring.engagements.filter((e) => e.status === "active" || e.status === "accepted").slice(0, 5);
-  const head = `<div class="hb"><h2>My learners</h2><a class="tx" href="/teacher-parent#learners">See all</a></div>`;
+  const head = `<div class="hb"><h2>My learners</h2><a class="tx" href="/teacher-parent?tab=learners">See all</a></div>`;
   if (!list.length) return head + `<div class="none">${ICON("learners")}<p style="text-align: center">Families who hire you show here</p><a class="pill" href="/teacher-profile">Finish your profile</a></div>`;
   return head + `<ul class="att">${list.map((e) => {
     const sj = subject(e.subject);
     const left = e.sessions_left - e.sessions_booked;
-    const right = e.status === "accepted" ? `<span class="mu">Waiting to pay</span>` : left > 0 ? `<a class="pill" href="/teacher-parent#lessons">Book ${left}</a>` : `<span class="mu">All booked</span>`;
+    const right = e.status === "accepted" ? `<span class="mu">Waiting to pay</span>` : left > 0 ? `<a class="pill" href="/teacher-parent?tab=lessons">Book ${left}</a>` : `<span class="mu">All booked</span>`;
     return `<li><i class="tile" style="width: 32px; height: 32px; background: ${sj.color}; color: #FFFFFF; ">${sj.icon}</i><span class="gr"><b>${esc(e.child?.name || "")}</b><span class="mu bl">${esc(e.subject)}, ${e.sessions_used} taught</span></span>${right}</li>`;
   }).join("")}</ul>`;
 }
@@ -186,7 +186,7 @@ ${list.length ? `<ol class="tt" style="justify-content: flex-start; gap: 8px">${
       const c = e.type === "live" ? "#B45309" : e.type === "lesson" ? subject(e.subject).color : e.color || "#4361EE";
       const title = e.type === "lesson" ? `${e.subject} with ${(e.student || "").split(" ")[0]}` : e.title;
       const sub = `${e.type === "live" ? "Live class" : e.type === "lesson" ? "Lesson" : "Class"}, ${e.minutes} minutes`;
-      const go = e.type === "live" ? `<a class="pill" href="/teacher-live">Studio</a>` : e.type === "lesson" ? `<a class="pill" href="/teacher-parent#lessons">Open</a>` : "";
+      const go = e.type === "live" ? `<a class="pill" href="/teacher-live">Studio</a>` : e.type === "lesson" ? `<a class="pill" href="/teacher-parent?tab=lessons">Open</a>` : "";
       return `<li><i style="width: 4px; align-self: stretch; border-radius: 2px; background: ${c}; flex: none"></i><span class="tm">${esc(short12(e.start))}</span><span class="gr"><b>${esc(title)}</b><span class="mu bl">${esc(sub)}</span></span>${go}</li>`;
     }).join("")}</ol>` : `<div class="none">${ICON("calEmpty")}<p style="text-align: center">Nothing planned for this day</p><a class="pill" href="/teacher-schedule">Add an event</a></div>`}`;
   }
@@ -216,7 +216,7 @@ function earnings(d: Dashboard) {
     const last = i === months.length - 1;
     return `<div><b>${k1(m.amount)}</b><i style="height: calc((100% - 42px) * ${Math.max(0.02, m.amount / max).toFixed(2)}); background: ${last ? "#4361EE" : "#B4C1F8"}"></i><span class="mu">${SHORT[mo - 1]}</span></div>`;
   }).join("");
-  return `<div class="hb"><h2>Earnings</h2><a class="tx" href="/teacher-settings#earnings">Payouts</a></div>
+  return `<div class="hb"><h2>Earnings</h2><a class="tx" href="/teacher-settings?s=earnings">Payouts</a></div>
 <p class="hb" style="margin-top: 8px"><b class="n">${money(d.kpis.earned.month)}</b><span class="mu" style="text-align: right">Confirmed so far,<br> paid on ${esc(next)}</span></p>
 ${pend.count ? `<p class="mu" style="margin-top: 4px">${money(pend.value)} being checked by Eschool</p>` : ""}
 <div class="ern" role="img" aria-label="Your pay each month, ${months.length ? `${MONTHS[Number(months[0].month.slice(5)) - 1]} to ${MONTHS[Number(months[months.length - 1].month.slice(5)) - 1]}` : "none yet"}">${bars}</div>`;
@@ -235,7 +235,7 @@ function activity(d: Dashboard) {
 }
 function ratings(d: Dashboard) {
   const r = d.ratings;
-  const head = `<div class="hb"><h2>Ratings</h2><a class="tx" href="/teacher-profile#reviews">All reviews</a></div>`;
+  const head = `<div class="hb"><h2>Ratings</h2><a class="tx" href="/teacher-profile?tab=reviews">All reviews</a></div>`;
   if (!r.count) return head + `<div class="none">${ICON("star")}<p style="text-align: center">Families rate you after each lesson</p></div>`;
   const max = Math.max(1, ...r.dist);
   const rows = [5, 4, 3, 2, 1].map((st) => {
@@ -247,10 +247,28 @@ function ratings(d: Dashboard) {
 ${l ? `<div class="qt2"><b>${esc(l.name)}</b><p class="mu">${esc(l.comment || `${l.stars} out of 5`)}</p></div>` : ""}`;
 }
 
+// a teacher with nothing yet (Web-Dashboard-new): finish the profile, and where to start
+const isNew = (d: Dashboard) => !d.tutoring.engagements.length && !d.kpis.lessons.month && !(d.upcoming ?? []).length;
+function steps(d: Dashboard): [string, boolean, string][] {
+  const p = d.tutoring.profile ?? {};
+  return [["Account created", true, "/teacher-settings"], ["Say how you teach", !!(p.headline && p.bio), "/teacher-profile?edit=1"], ["Set your fee", !!p.rate, "/teacher-parent?details=1"]];
+}
+function newBanner(d: Dashboard) {
+  const st = steps(d), done = st.filter((x) => x[1]).length, next = st.find((x) => !x[1]);
+  return `<section class="card" style="flex-direction: row; display: flex; align-items: center; gap: 16px; background: #4361EE; color: #FFFFFF; flex-wrap: wrap; margin-bottom: 16px"><i class="tile" style="width: 44px; height: 44px; background: rgba(255,255,255,.18); color: #FFFFFF">${ICON("profile")}</i><span class="gr"><span class="bl" style="opacity: .9">Get your first learner</span><b class="bl" style="font-size: 18px">${done === st.length ? "Your profile is ready" : "Finish your profile"}</b><span class="bl" style="opacity: .9">${done === st.length ? "Families can find you and ask for lessons." : "Three steps and families can find you."}</span></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; opacity: .9"><span>Your steps</span><span>${done} of ${st.length} done</span></span><span style="display: flex; gap: 6px">${st.map(([t, ok, h]) => `<a href="${h}" style="padding: 6px 10px; border-radius: 8px; background: ${ok ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.12)"}; color: #FFFFFF; text-decoration: none; font-size: 13px">${ok ? "✓ " : ""}${t}</a>`).join("")}</span></span>
+${next ? `<a class="bt" style="background: #FFFFFF !important; color: #3451D9 !important; border-color: #FFFFFF" href="${next[2]}">Finish profile</a>` : `<a class="bt" style="background: #FFFFFF !important; color: #3451D9 !important; border-color: #FFFFFF" href="/teacher-profile?visitor=1">What families see</a>`}</section>`;
+}
+function startHere(d: Dashboard) {
+  const p = d.tutoring.profile ?? {};
+  const rows: [string, string, string, string, string][] = [["money", "Set your lesson fee", "Families can ask after this", p.rate ? "Change" : "Set", "/teacher-parent?details=1"], ["live", "Teach a live class", "Learners can rate it", "Plan", "/teacher-live?plan=1"], ["schedule", "Add your free times", "So families can book", p.availability ? "Change" : "Add", "/teacher-parent?details=1"], ["lessons", "See how it works", "From request to pay", "Read", "/teacher-parent?how=1"]];
+  return `<div class="hb"><h2>Start here</h2></div><ul class="rl">${rows.map(([i, b, m, l, h]) => `<li><i class="tile" style="width: 32px; height: 32px; background: #EEF1FD; color: #3451D9">${ICON(i)}</i><span class="gr"><b>${b}</b><span class="mu bl">${m}</span></span><a class="pill" href="${h}">${l}</a></li>`).join("")}</ul>`;
+}
 function draw(main: HTMLElement) {
   const d = S.d;
-  main.innerHTML = `${hey(d)}<div id="tdPick">${pick(d)}</div><div class="g3 four">${stats(d)}</div>
-<div class="g3 four eq"><section class="card">${quick()}</section><section class="card">${attention(d)}</section><section class="card">${learners(d)}</section><section class="card" id="tdTasks">${tasks(d)}</section>
+  const fresh = isNew(d);
+  main.innerHTML = `${hey(d)}${fresh ? newBanner(d) : `<div id="tdPick">${pick(d)}</div>`}<div class="g3 four">${stats(d)}</div>
+<div class="g3 four eq"><section class="card">${quick()}</section><section class="card">${fresh ? startHere(d) : attention(d)}</section><section class="card">${learners(d)}</section><section class="card" id="tdTasks">${tasks(d)}</section>
 <section class="card" id="tdCal">${calendar()}</section><section class="card">${earnings(d)}</section><section class="card">${activity(d)}</section><section class="card">${ratings(d)}</section></div>`;
 }
 

@@ -56,7 +56,8 @@ def main():
         for name in ("Dashboard", "Schedule", "Live classes", "Messages", "Requests", "My learners", "Lessons", "Payments",
                      "Progress", "Rankings", "Badges", "Legends", "Settings", "Help"):
             expect(side.get_by_role("link", name=name, exact=True)).to_be_visible()
-        for h in ("Quick actions", "Needs your attention", "My learners", "My tasks", "Earnings", "Recent activity", "Ratings"):
+        # a teacher with nothing yet gets "Start here" (the design's Dashboard-new) where "Needs your attention" goes
+        for h in ("Quick actions", "Start here", "My learners", "My tasks", "Earnings", "Recent activity", "Ratings"):
             expect(pg.get_by_role("heading", name=h, exact=True)).to_be_visible(timeout=15000)
         pg.get_by_role("button", name="Add a task").click()
         pg.get_by_role("textbox", name="New task").fill("Mark the Grade 7 tests")
