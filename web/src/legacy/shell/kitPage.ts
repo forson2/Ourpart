@@ -14,7 +14,7 @@ type Shell = {
 };
 
 /** The page script and its fonts change together; bump this when either changes. */
-const V = 14;
+const V = 18;
 /** Pages drawn from the newer website designs, with the design's own styles. */
 const DESIGN_CSS: Record<string, string> = { dashboard: "learner-web.css", courses: "learner-web.css", progres: "learner-web.css", goals: "learner-web.css", leaderboard: "learner-web.css", points: "learner-web.css", achievements: "learner-web.css", "teacher-dashboard": "teacher-web.css", "teacher-requests": "teacher-web.css", "teacher-schedule": "teacher-web.css", "teacher-parent": "teacher-web.css", "teacher-live": "teacher-web.css", "teacher-messages": "teacher-web.css", "teacher-progress": "teacher-web.css", "teacher-rankings": "teacher-web.css", "teacher-profile": "teacher-web.css", "teacher-settings": "teacher-web.css", "teacher-support": "teacher-web.css", "teacher-notifications": "teacher-web.css", "teacher-search": "teacher-web.css", "admin-dashboard": "admin-web.css", "admin-users": "admin-web.css", "admin-payments": "admin-web.css", admin_support: "admin-web.css" };
 

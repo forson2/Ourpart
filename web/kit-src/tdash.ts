@@ -119,7 +119,8 @@ function pick(d: Dashboard) {
 function stats(d: Dashboard) {
   const k = d.kpis;
   const card = (ic: string, h: string, n: string, right: string) =>
-    `<section class="card st"><i class="tile">${ICON(ic)}</i><div style="flex: 1; min-width: 0"><h2 class="mu">${h}</h2><b class="n" style="white-space: nowrap">${n}</b></div><span class="mu" style="text-align: right; white-space: nowrap">${right}</span></section>`;
+    // label, number, then a short line under it (like the design), so nothing has to squeeze in beside the number
+    `<section class="card st tdst"><i class="tile">${ICON(ic)}</i><div style="flex: 1; min-width: 0"><h2 class="mu">${h}</h2><b class="n" style="white-space: nowrap">${n}</b><span class="mu tdsub">${right.replace(/<br> ?/g, " ")}</span></div></section>`;
   const sc = d.score?.score;
   return card("money", "Earned this month", money(k.earned.month), `Confirmed<br> by Eschool`)
     + card("lessons", "Lessons this month", String(k.lessons.month), `${k.lessons.this} this<br> week`)
@@ -267,9 +268,9 @@ function startHere(d: Dashboard) {
 function draw(main: HTMLElement) {
   const d = S.d;
   const fresh = isNew(d);
-  main.innerHTML = `${hey(d)}${fresh ? newBanner(d) : `<div id="tdPick">${pick(d)}</div>`}<div class="g3 four">${stats(d)}</div>
-<div class="g3 four eq"><section class="card">${quick()}</section><section class="card">${fresh ? startHere(d) : attention(d)}</section><section class="card">${learners(d)}</section><section class="card" id="tdTasks">${tasks(d)}</section>
-<section class="card" id="tdCal">${calendar()}</section><section class="card">${earnings(d)}</section><section class="card">${activity(d)}</section><section class="card">${ratings(d)}</section></div>`;
+  main.innerHTML = `${hey(d)}${fresh ? newBanner(d) : `<div id="tdPick">${pick(d)}</div>`}<div class="g3 four tds">${stats(d)}</div>
+<div class="g3 four eq tdg"><section class="card">${quick()}</section><section class="card">${fresh ? startHere(d) : attention(d)}</section><section class="card">${learners(d)}</section><section class="card" id="tdTasks">${tasks(d)}</section>
+<section class="card" id="tdCal">${calendar()}</section><section class="card">${earnings(d)}</section><section class="card tdact">${activity(d)}</section><section class="card">${ratings(d)}</section></div>`;
 }
 
 type Todos = { todos: Todo[] };
