@@ -2,8 +2,6 @@
  * Appearance (Settings > Appearance): text size and light / dark screen.
  *
  * Both are read once, synchronously, when the app starts, before any screen builds its styles, so every
- * StyleSheet in the app comes out at the right size and in the right colours. Changing them saves the choice
- * and restarts the app for a moment (see applyAppearance).
  */
 import * as SecureStore from 'expo-secure-store';
 import { Appearance, Platform, StyleSheet } from 'react-native';
