@@ -39,7 +39,6 @@ function writeSync(key: string, value: string) {
 const savedMode = readSync(MODE_KEY);
 const savedSize = readSync(SIZE_KEY);
 
-/** What was chosen (as saved). */
 export const screenMode: ScreenMode = savedMode === 'dark' || savedMode === 'system' ? savedMode : 'light';
 export const textSize: TextSize = TEXT_SIZES.some((t) => t.key === savedSize) ? (savedSize as TextSize) : 'default';
 
