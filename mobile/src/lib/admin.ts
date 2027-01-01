@@ -131,10 +131,7 @@ export function change(now: number, before: number): { text: string; up: boolean
 }
 export const errText = (e: unknown, what: string) => (e instanceof ApiError ? e.message : `Couldn’t ${what}. Check your connection and try again.`);
 
-/**
- * Loads one admin address, again when the screen comes back into view and on pull to refresh. `now` is the time of
- * the last load (for "3 min ago" without reading the clock while drawing).
- */
+
 export function useAdmin<T>(path: string | null) {
   const { api } = useSession();
   const [data, setData] = useState<T | null>(null);
