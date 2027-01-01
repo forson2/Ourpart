@@ -33,7 +33,6 @@ function writeSync(key: string, value: string) {
     if (Platform.OS === 'web') globalThis.localStorage?.setItem(key, value);
     else SecureStore.setItem(key, value);
   } catch {
-    // storage blocked: the choice just doesn't stick
   }
 }
 
