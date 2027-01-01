@@ -4,14 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSession } from '@/lib/session';
 
-/**
- * The admin area: the old admin pages' data (the same addresses, /api/admin/...), and small helpers shared by the
- * admin screens. Every change an admin makes is written to the old admin log by the server, as before.
- */
-
 export type Role = 'student' | 'teacher' | 'parent' | 'admin';
 export const ROLE_WORD: Record<string, string> = { student: 'Learner', teacher: 'Teacher', parent: 'Parent', admin: 'Admin' };
-/** Help & Support ticket kinds, as the old pages named them. */
+
 export const CAT_WORD: Record<string, string> = {
   academic: 'Learning', technical: 'Technical', billing: 'Billing', payments: 'Payments', account: 'Account', safety: 'Safety', other: 'Other',
   courses: 'Courses', general: 'General', feedback: 'Feedback', content: 'Content', teaching: 'Teaching', family: 'Family',
