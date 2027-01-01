@@ -88,7 +88,7 @@ const SUBJECT: Record<string, string> = { math: 'Mathematics', english: 'English
 /** A live class's subject key as its name ("math" → "Mathematics"). */
 export const subjectName = (s: string) => SUBJECT[s] ?? (s ? s[0].toUpperCase() + s.slice(1) : '');
 
-/** "KES 1,500". */
+
 export const kes = (n: number | null | undefined, cur = 'KES') => `${cur} ${Math.round(Number(n || 0)).toLocaleString('en-KE')}`;
 export const num = (n: number | null | undefined) => Number(n || 0).toLocaleString('en-KE');
 export const plural = (n: number, w: string, ws = `${w}s`) => `${num(n)} ${n === 1 ? w : ws}`;
@@ -100,7 +100,6 @@ export function bytes(n: number | null | undefined): string {
   return `${(b / 1024 ** 3).toFixed(2)} GB`;
 }
 
-/** The old dates come as ISO ("...Z") or SQLite style ("2026-12-24 14:35:38", UTC). */
 export function when(v?: string | null): Date | null {
   if (!v) return null;
   const s = /T/.test(v) ? v : `${v.replace(' ', 'T')}Z`;
