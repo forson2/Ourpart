@@ -183,7 +183,6 @@ export function useAdminSend() {
   );
 }
 
-/** An old admin link ("/admin-payments?tab=missed", "/admin_resources#all") as the app screen that has it. */
 export function appPath(href: string, sidebar: { web: string; to: string }[]): string {
   const [base, query] = href.split('#')[0].split('?');
   const page = sidebar.find((p) => p.web === base);
